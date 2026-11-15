@@ -1,0 +1,4 @@
+# Thư viện cho phát triển & test. Cài bằng: pip install -r requirements-dev.txt
+-r requirements.txt
+pytest==9.2.0
+httpx==0.28.1               # cần cho TestClient của FastAPI

@@ -1,0 +1,17 @@
+{
+  "network": "avalanche-fuji",
+  "chainId": 43113,
+  "explorer": "https://explorer-test.avax.network/c-chain",
+  "contracts": {
+    "MockUSDC": {
+      "address": null,
+      "deployBlock": null,
+      "deployTx": null
+    },
+    "CommitmentPool": {
+      "address": null,
+      "deployBlock": null,
+      "deployTx": null
+    }
+  }
+}

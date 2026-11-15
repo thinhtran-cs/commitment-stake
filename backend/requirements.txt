@@ -1,0 +1,7 @@
+# Thư viện chạy backend. Cài bằng: pip install -r requirements.txt
+fastapi==0.163.1            # web framework, tự sinh Swagger UI tại /docs
+uvicorn[standard]==0.54.0   # server chạy FastAPI
+sqlmodel==0.0.50            # ORM cho SQLite (đã kèm pydantic)
+python-dotenv==1.2.4        # đọc biến môi trường từ backend/.env
+eth-account==0.14.0         # ký dữ liệu EIP-712 cho QR check-in
+web3==8.0.0                 # đọc trạng thái / event log của contract trên Fuji
