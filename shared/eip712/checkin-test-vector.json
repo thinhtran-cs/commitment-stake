@@ -1,0 +1,22 @@
+{
+  "_note": "Bộ dữ liệu test chéo chữ ký check-in Python <-> Solidity. Sinh bởi backend (khóa ký ngẫu nhiên, đã bỏ). Số lớn ghi dạng chuỗi.",
+  "checkInTypeString": "CheckIn(uint256 eventId,address attendee,uint256 nonce,uint256 deadline)",
+  "checkInTypehash": "0x3b15b2949f5f2612149732262991124ad0594d6534fd2e7503f524e88904112a",
+  "domain": {
+    "name": "CommitmentStake",
+    "version": "1",
+    "chainId": 43113,
+    "verifyingContract": "0x5615dEB798BB3E4dFa0139dFa1b3D433Cc23b72f"
+  },
+  "domainSeparator": "0x525679f28cf0c7518ffda2f6ce5918ed3d6262b6ae8fc009bc0d51d1277d1d0c",
+  "message": {
+    "eventId": "1",
+    "attendee": "0x7E5F4552091A69125d5DfCb7b8C2659029395Bdf",
+    "nonce": "340282366920938463463374607431768211455",
+    "deadline": "1795000600"
+  },
+  "structHash": "0xf6b2787e7fc49b0757245b72f095b57ae70a6273c2aa3f7e50bf6f7ec5f182f9",
+  "digest": "0x9aa6c15abd2e8d674e6ef31b255aa92876e382ac4db70d467f24065e4a46165d",
+  "signer": "0x4a9553a6BEBf4D240C897c7161Bb5FD713f28e23",
+  "signature": "0x48ceb517fe52612ad93c88bc27673d2931013cdc621e173856e8163e028ff9f1530baaa02a1b61c8a86b67840da742ba1dd3da76690fbc703b6fc7a24772ac871b"
+}
