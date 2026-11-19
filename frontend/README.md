@@ -22,3 +22,4 @@ Chạy lệnh ở gốc repo; vì thư mục `frontend/` đã có file README n�
 - Mọi giao dịch phải có trạng thái: đang xử lý / thành công / thất bại, kèm link tx hash trên explorer.
 - Dữ liệu mẫu (mock) phải được dán nhãn rõ; không giả lập dữ liệu on-chain.
 - ABI và địa chỉ contract lấy từ [`../shared/`](../shared/README.md).
+- Gọi backend qua [`src/services/backendApi.js`](src/services/backendApi.js); bảng đổi tên trường từ dữ liệu mẫu sang API ở [`LOG.md`](../LOG.md) mục 3.2.
