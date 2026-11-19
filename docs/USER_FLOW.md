@@ -1,6 +1,6 @@
 # User Flow
 
-> Chuyển từ tài liệu **Task 1 — User Flow** (bản 1.0, 14/11/2026, Trâm Anh). Nội dung gốc giữ nguyên; các điểm thay đổi sau ngày 14/11 được ghi trong khung "Cập nhật" và lấy từ `docs/plan/PLAN.tex` (bản 1.1) và `LOG.md`.
+> Chuyển từ tài liệu **Task 1 — User Flow** (bản 1.0, 14/11/2026, Trâm Anh). Nội dung gốc giữ nguyên; các điểm thay đổi sau ngày 14/11 được ghi trong khung "Cập nhật" và lấy từ `docs/plan/PLAN.tex` (bản 1.1).
 
 > **Cập nhật sau 14/11**
 > - Phân quyền (Trâm Anh, 18/11): ba vai trò Attendee, Organizer, Admin. Chỉ ví được Admin duyệt mới tạo và quản lý sự kiện (thêm **Luồng 0**).

@@ -24,6 +24,14 @@ Phần **bắt buộc khớp** với backend (`backend/app/services/pool_abi.py`
 
 File đã được biên dịch thử với solc 0.8.24 + OpenZeppelin 5.1 cùng một contract `is ICommitmentPool, EIP712, ReentrancyGuard, Ownable`, không vướng lỗi override.
 
+Đề nghị cho `CommitmentPool` (Như quyết định cuối; đổi điểm nào thì báo Thịnh sửa `pool_abi.py`):
+- Thêm `hashCheckIn(eventId, attendee, nonce, deadline)` (một dòng `_hashTypedDataV4(...)`), để kiểm tra chữ ký Python khớp contract thật ngay sau khi deploy.
+- `usedNonce` để `public`: `mapping(uint256 => mapping(uint256 => bool)) public usedNonce`.
+- eventId bắt đầu từ 1; `eventCount()` = id lớn nhất.
+- `finalize` ai cũng gọi được sau `checkInEnd`, để tiền không bị kẹt nếu organizer quên gọi.
+- Script deploy gọi `setOrganizer` cho các ví organizer demo của nhóm.
+- Sau khi deploy: điền `deployments/fuji.json`, chép ABI vào `abi/`.
+
 ## Test chéo chữ ký (`eip712/checkin-test-vector.json`)
 
 File chứa domain, nội dung, `digest`, `signature` và địa chỉ `signer` do backend Python tạo (khóa ký ngẫu nhiên, đã bỏ — không có khóa nào trong repo). Test Foundry gợi ý cho `contracts/test/`:

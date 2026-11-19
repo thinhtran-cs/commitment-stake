@@ -64,6 +64,8 @@ Mỗi phần có file cấu hình mẫu riêng: `contracts/.env.example`, `backe
 
 Hướng dẫn riêng cho từng phần nằm trong README của [`contracts/`](contracts/README.md), [`backend/`](backend/README.md) và [`frontend/`](frontend/README.md).
 
+Giao diện contract đã thống nhất: [`shared/interfaces/ICommitmentPool.sol`](shared/interfaces/ICommitmentPool.sol).
+
 ## Thông tin mạng Fuji
 
 | Thuộc tính | Giá trị |

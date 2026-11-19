@@ -22,4 +22,25 @@ Chạy lệnh ở gốc repo; vì thư mục `frontend/` đã có file README n�
 - Mọi giao dịch phải có trạng thái: đang xử lý / thành công / thất bại, kèm link tx hash trên explorer.
 - Dữ liệu mẫu (mock) phải được dán nhãn rõ; không giả lập dữ liệu on-chain.
 - ABI và địa chỉ contract lấy từ [`../shared/`](../shared/README.md).
-- Gọi backend qua [`src/services/backendApi.js`](src/services/backendApi.js); bảng đổi tên trường từ dữ liệu mẫu sang API ở [`LOG.md`](../LOG.md) mục 3.2.
+- Gọi backend qua [`src/services/backendApi.js`](src/services/backendApi.js) (không cần thư viện mới). Đặt `VITE_API_URL` trong `frontend/.env`.
+
+## Ghép với backend
+
+Đổi tên trường của dữ liệu mẫu sang tên của API (chi tiết API ở [`backend/README.md`](../backend/README.md)):
+
+| `mockData.js` hiện tại | API |
+|---|---|
+| `id: 'evt-…'` | `eventId` (số) |
+| `date`, `startTime: '14:00'`, `endTime` | `startTime`, `endTime` (ISO, có múi giờ) hoặc `startTimeUnix`… |
+| `venue` | `location` |
+| `banner` | `bannerUrl` (có thể `null` → dùng ảnh mặc định) |
+| `depositUsdc: 10` | `depositAmount: "3.00"` (hiển thị) + `depositAmountRaw` (gửi contract) |
+| `status: 'open' \| 'closed' \| 'ended'` | `displayStatus` (thêm giá trị `cancelled`) |
+| `organizer: { name }` | `organizer` là địa chỉ ví |
+
+Việc cần làm khi ghép:
+- `EVENT_STATUS_META` thêm `cancelled`.
+- Thêm route `/checkin` để mở link trong QR.
+- Đổi `code` lỗi thành câu tiếng Việt (bảng lỗi trong `backend/README.md`).
+- Địa chỉ `DEMO_WALLET` trong `mockData.js` sai checksum (`0x7a3F9c2E…`); `getAddress` của viem sẽ báo lỗi nếu dùng. Dạng đúng: `0x7a3f9c2e8B1D4F6A0e5C7b9D2F8A1c3e6B4f0D91`.
+- Muốn thử Organizer Dashboard bằng ví thật khi chưa có contract: nhờ Thịnh đặt `MOCK_ORGANIZERS=<địa chỉ ví>` trong `backend/.env`.

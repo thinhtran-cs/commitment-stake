@@ -1,6 +1,6 @@
 # Business Rules
 
-> Chuyển từ tài liệu **Task 2 — Business Rules** (bản 1.0, 14/11/2026, Trâm Anh). Nội dung gốc giữ nguyên; cột "Ghi chú" thêm các thay đổi sau 14/11, lấy từ `docs/plan/PLAN.tex` (bản 1.1) và `LOG.md`.
+> Chuyển từ tài liệu **Task 2 — Business Rules** (bản 1.0, 14/11/2026, Trâm Anh). Nội dung gốc giữ nguyên; cột "Ghi chú" thêm các thay đổi sau 14/11, lấy từ `docs/plan/PLAN.tex` (bản 1.1).
 
 Các mã dưới đây là yêu cầu nghiệp vụ của bản MVP. Nhóm cần đánh dấu "Đã chốt" trước khi lập trình, đặc biệt đối với hạn mức QR và điều kiện hủy sự kiện.
 
