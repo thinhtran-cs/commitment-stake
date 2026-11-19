@@ -1,0 +1,1394 @@
+% =============================================================================
+%  Commitment Stake -- Kế hoạch triển khai (UniHack 2026, Topic #03)
+%  Biên dịch:  pdflatex PLAN.tex   (chạy 2 lần để có mục lục)
+%  Cũng chạy được với xelatex / lualatex. Trên Overleaf: để mặc định pdfLaTeX.
+% =============================================================================
+\documentclass[11pt,a4paper]{article}
+
+% ---------- Tiếng Việt (tự chọn theo trình biên dịch) ----------
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{vietnam}
+  \usepackage{lmodern}
+\else
+  \usepackage{fontspec}   % Latin Modern mặc định đã có đủ dấu tiếng Việt
+  \renewcommand{\contentsname}{Mục lục}
+  \renewcommand{\tablename}{Bảng}
+  \renewcommand{\figurename}{Hình}
+\fi
+\renewcommand{\familydefault}{\sfdefault}
+
+% ---------- Gói dùng chung ----------
+\usepackage[a4paper,margin=2cm,headheight=14pt]{geometry}
+\usepackage{parskip}
+\setlength{\emergencystretch}{3em}
+\usepackage{xcolor}
+\usepackage{colortbl}
+\usepackage{array,tabularx,longtable,booktabs}
+\usepackage{enumitem}
+\usepackage{amsmath,amssymb}
+\usepackage{fancyvrb}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric}
+\usepackage[skins,breakable]{tcolorbox}
+\usepackage[unicode,colorlinks=true,linkcolor=navy,urlcolor=emerald]{hyperref}
+
+% ---------- Màu ----------
+\definecolor{navy}{HTML}{1F3A5F}
+\definecolor{emerald}{HTML}{0B7A55}
+\definecolor{amber}{HTML}{9A6200}
+\definecolor{brick}{HTML}{B03030}
+\definecolor{soft}{HTML}{F3F5F8}
+
+% ---------- Tiêu đề mục ----------
+\titleformat{\section}{\Large\bfseries\color{navy}}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\large\bfseries\color{navy}}{\thesubsection.}{0.5em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries\color{navy}}{\thesubsubsection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{16pt}{6pt}
+\titlespacing*{\subsection}{0pt}{12pt}{4pt}
+
+% ---------- Đầu / chân trang ----------
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{navy}Commitment Stake --- Kế hoạch triển khai}
+\fancyhead[R]{\small\color{navy}UniHack 2026 --- bản 1.1}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% ---------- Bảng ----------
+\renewcommand{\arraystretch}{1.3}
+\setlength{\tabcolsep}{4pt}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\head}[1]{\textbf{\color{navy}#1}}
+\newcommand{\headrow}{\rowcolor{soft}}
+
+% ---------- Lệnh tiện dụng ----------
+% \code{...}: chỉ dùng cho chữ KHÔNG dấu (tên hàm, tên biến, đường dẫn, lệnh).
+% Với pdfLaTeX phải tắt chữ ghép (ligature), nếu không "--" trong lệnh sẽ bị in thành một gạch.
+\ifPDFTeX
+  \newcommand{\code}[1]{{\ttfamily\pdfnoligatures\font\detokenize{#1}}}
+\else
+  \newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\fi
+\newcommand{\ra}{\ensuremath{\rightarrow}}
+\newcommand{\dexuat}{\textbf{\color{amber}[ĐỀ XUẤT]}}
+\newcommand{\dachot}{\textbf{\color{emerald}[ĐÃ CHỐT]}}
+
+% Danh sách việc cần làm có ô đánh dấu
+\newlist{todolist}{itemize}{2}
+\setlist[todolist]{label=$\square$,leftmargin=1.7em,itemsep=1.5pt,topsep=3pt,parsep=0pt}
+\setlist[itemize]{leftmargin=1.5em,itemsep=1.5pt,topsep=3pt,parsep=0pt}
+\setlist[enumerate]{leftmargin=1.9em,itemsep=1.5pt,topsep=3pt,parsep=0pt}
+
+% Tiêu đề một ngày trong kế hoạch cá nhân
+\newcommand{\ngay}[2]{\par\medskip\noindent
+  \colorbox{navy}{\color{white}\bfseries\strut\ #1\ }\ \textbf{#2}\par\nopagebreak\smallskip}
+
+% Các loại hộp
+\newtcolorbox{hopchinh}[1]{enhanced,breakable,colback=soft,colframe=navy,
+  fonttitle=\bfseries,title={#1},boxrule=0.6pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt}
+\newtcolorbox{hopcanhbao}[1]{enhanced,breakable,colback=brick!5,colframe=brick,
+  fonttitle=\bfseries,title={#1},boxrule=0.6pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt}
+\newtcolorbox{hopxong}{enhanced,colback=emerald!6,colframe=emerald,boxrule=0pt,leftrule=3pt,
+  arc=0pt,left=6pt,right=6pt,top=3pt,bottom=3pt,before skip=5pt,after skip=8pt}
+\newcommand{\xongkhi}[1]{\begin{hopxong}\textbf{\color{emerald}Xong khi:} #1\end{hopxong}}
+
+% Khối mã nguồn
+\fvset{fontsize=\footnotesize,frame=single,rulecolor=\color{navy!35},framesep=5pt,
+  xleftmargin=2pt,xrightmargin=2pt}
+
+\begin{document}
+
+% =============================================================================
+%  TRANG ĐẦU
+% =============================================================================
+\begin{center}
+  {\Huge\bfseries\color{navy} COMMITMENT STAKE}\\[6pt]
+  {\Large\bfseries Kế hoạch triển khai chi tiết cho nhóm 3 người}\\[4pt]
+  {\large UniHack 2026 \ $\cdot$\ Topic \#03 \ $\cdot$\ Avalanche Fuji Testnet}\\[8pt]
+  {\small Bản 1.1 --- cập nhật thứ Tư 18/11/2026 \quad|\quad
+   Hạn nộp: \textbf{23:59 thứ Bảy 21/11/2026}}
+\end{center}
+\vspace{2pt}
+
+\begin{hopchinh}{Đọc trong 1 phút}
+\begin{itemize}
+  \item \textbf{Làm gì:} website đăng ký sự kiện có đặt cọc mUSDC. Đến dự và check-in bằng QR có chữ ký
+        thì được hoàn cọc; vắng mặt thì tiền cọc được xử lý theo quy tắc công bố trước.
+  \item \textbf{Còn bao lâu:} 4 ngày (18/11 \ra\ 21/11). Trên repo mới có giao diện mẫu của Trâm Anh, và bản
+        này chưa chạy được vì thiếu file cấu hình; contract và backend chưa có code. Theo repo thì mốc G1
+        cũ (17/11) đã trượt.
+  \item \textbf{Ba mốc kiểm soát (đã dời):}
+        \textbf{G1} 23:00 ngày 18/11 (cọc \ra\ check-in \ra\ hoàn cọc chạy được trên máy);
+        \textbf{G2} 18:00 ngày 19/11 (chạy được trên Fuji qua giao diện);
+        \textbf{G3} 12:00 ngày 20/11 (khóa tính năng).
+  \item \textbf{Việc ngay sáng nay:} Trâm Anh đẩy lại dự án frontend chạy được; Như và Thịnh đẩy code đang
+        có lên repo; Thịnh ghi \code{docs/DECISIONS.md}. Sau đó cả nhóm dồn vào luồng cọc \ra\ check-in \ra\
+        hoàn cọc.
+  \item \textbf{Phân quyền Organizer (mới):} chỉ ví được Admin duyệt mới tạo và quản lý sự kiện. Danh sách
+        duyệt nằm trên contract (mục~\ref{sec:phanquyen}).
+  \item \textbf{Phân công giữ nguyên} như tài liệu của Trâm Anh: Trâm Anh làm UI/UX và frontend,
+        Huỳnh Như làm smart contract, Phúc Thịnh làm backend, ký QR và tích hợp.
+  \item \textbf{Bonus:} với thời gian còn lại, gần như chắc chắn không kịp. Đừng lên kế hoạch dựa vào nó.
+\end{itemize}
+\end{hopchinh}
+
+\begin{hopcanhbao}{Cách đọc tài liệu này}
+Mục có nhãn \dachot\ lấy trực tiếp từ ba tài liệu \code{.docx} của nhóm.
+Mục có nhãn \dexuat\ là gợi ý của Thịnh sau khi rà soát tài liệu, \textbf{chưa được nhóm đồng ý}.
+Thịnh ghi kết quả cuối cùng vào \code{docs/DECISIONS.md} trong sáng 18/11; nếu nhóm chọn khác đề
+xuất thì \code{DECISIONS.md} là bản đúng.
+\end{hopcanhbao}
+
+\begin{hopchinh}{Bản 1.1 (18/11) thay đổi gì so với bản 1.0 (16/11)}
+\begin{itemize}
+  \item Cập nhật hiện trạng theo repo sáng 18/11 và đánh giá phần frontend Trâm Anh đã đẩy lên
+        (mục~\ref{sec:danhgiafe}).
+  \item Thêm phân quyền Organizer theo đề xuất của Trâm Anh, thay cho đề xuất P-02 ``ai cũng tạo được sự
+        kiện'' (mục~\ref{sec:phanquyen} và~\ref{sec:luongquyen}).
+  \item Bổ sung giao diện contract và API cho phân quyền; thêm kịch bản kiểm thử E-20 đến E-23.
+  \item Dời lịch vì G1 cũ đã trượt: viết lại lịch tổng thể và kế hoạch từng người từ 18/11
+        (mục~\ref{sec:lich}).
+\end{itemize}
+\end{hopchinh}
+
+\tableofcontents
+\newpage
+
+% =============================================================================
+\section{Bối cảnh dự án}
+% =============================================================================
+
+\subsection{Dự án giải quyết vấn đề gì}
+Sự kiện miễn phí hay bị \emph{no-show}: người đăng ký không đến, gây lãng phí chỗ ngồi, đồ ăn và chi phí.
+Commitment Stake yêu cầu người tham dự đặt một khoản cọc nhỏ khi đăng ký. Quy trình gồm bốn bước:
+
+\begin{enumerate}
+  \item \textbf{Organizer} (ban tổ chức, ví đã được duyệt) tạo sự kiện: mức cọc, sức chứa, hạn đăng ký, khung giờ check-in,
+        thời hạn của mỗi QR và cách xử lý tiền của người vắng mặt.
+  \item \textbf{Attendee} (người tham dự) kết nối ví và đặt cọc mUSDC vào smart contract.
+  \item Tại cổng, nhân viên kiểm tra người thật có mặt rồi cấp một QR chứa chữ ký số. Attendee dùng QR đó
+        để check-in, contract hoàn cọc \textbf{đúng một lần}.
+  \item Sau khi hết giờ check-in, sự kiện được ``chốt'' (\code{finalize}). Tiền cọc của người vắng mặt
+        được chuyển về quỹ sự kiện (\code{EVENT_FUND}) hoặc chia đều cho người đã đến
+        (\code{ATTENDEE_SPLIT}).
+\end{enumerate}
+
+Nếu organizer hủy sự kiện, mọi người được hoàn đủ cọc và không ai bị tính là no-show.
+
+\subsection{Ràng buộc cứng \texorpdfstring{\dachot}{}}
+\begin{itemize}
+  \item Chỉ chạy trên \textbf{Avalanche Fuji Testnet}: chainId \code{43113}, RPC
+        \url{https://api.avax-test.network/ext/bc/C/rpc}, explorer
+        \url{https://explorer-test.avax.network/c-chain}.
+  \item Token cọc là \textbf{MockUSDC} (ERC-20, ký hiệu \code{mUSDC}, \textbf{6 chữ số thập phân}). Không
+        phải tiền thật, không tuyên bố có lợi suất (yield).
+  \item Tiền luôn tính bằng số nguyên của đơn vị nhỏ nhất: 3 mUSDC là \code{3000000}. Không dùng số thực
+        (float) để tính tiền.
+  \item Giao dịch cọc, hoàn cọc, phân phối phải diễn ra on-chain. Frontend phải hiện đủ ba trạng thái
+        (đang xử lý, thành công, thất bại) kèm link transaction hash; không giả lập dữ liệu on-chain.
+  \item Backend không giữ private key của người dùng và không tự ghi ``đã hoàn cọc'' khi blockchain chưa
+        xác nhận.
+\end{itemize}
+
+\subsection{Kiến trúc}
+\begin{center}
+\begin{tikzpicture}[
+  node distance=1.3cm and 1.5cm,
+  hop/.style={draw=navy,rounded corners=2pt,fill=soft,align=center,minimum height=1.15cm,
+              text width=3.5cm,font=\small},
+  mui/.style={-{Latex[length=2mm]},navy,thick}]
+  \node[hop] (vi) {\textbf{Ví (Core Wallet)}\\{\scriptsize người dùng tự ký giao dịch}};
+  \node[hop,right=of vi] (fe) {\textbf{Frontend}\\{\scriptsize React + Vite + Tailwind}};
+  \node[hop,right=of fe] (be) {\textbf{Backend}\\{\scriptsize FastAPI + SQLite}};
+  \node[hop,below=of fe,text width=6.6cm] (chain)
+        {\textbf{CommitmentPool + MockUSDC}\\{\scriptsize Avalanche Fuji --- nguồn sự thật về tiền}};
+  \draw[mui] (vi) -- node[above]{\scriptsize ký tx} (fe);
+  \draw[mui,{Latex[length=2mm]}-{Latex[length=2mm]}] (fe) -- node[above]{\scriptsize REST} (be);
+  \draw[mui] (fe) -- node[left]{\scriptsize gửi tx, đọc trạng thái} (chain);
+  \draw[mui] (be) |- node[pos=0.25,right]{\scriptsize chỉ đọc qua RPC} (chain);
+\end{tikzpicture}
+\end{center}
+
+\begin{itemize}
+  \item \textbf{Smart contract} giữ tiền và quyết định ai được hoàn. Đây là nguồn sự thật cuối cùng.
+  \item \textbf{Backend} lưu thông tin mô tả sự kiện (tên, địa điểm, mô tả) và ký ``bằng chứng check-in''.
+        Backend không bao giờ gửi giao dịch chuyển tiền thay người dùng.
+  \item \textbf{Frontend} hiển thị dữ liệu và nhờ ví của người dùng ký giao dịch.
+\end{itemize}
+
+\subsection{Đội và phân công \texorpdfstring{\dachot}{}}
+\begin{tabularx}{\textwidth}{L{2.4cm}L{4.6cm}Y}
+\toprule
+\headrow \head{Thành viên} & \head{Vai trò} & \head{Đầu ra phải bàn giao} \\
+\midrule
+Trâm Anh & UI/UX, frontend, tài liệu nghiệp vụ &
+  Figma 4 màn hình; website responsive; user flow và business rules; hỗ trợ kiểm thử \\
+Huỳnh Như & Smart contract, kiểm thử on-chain &
+  \code{MockUSDC.sol}; \code{CommitmentPool.sol}; unit test; deploy Fuji; ABI, địa chỉ, tx hash \\
+Phúc Thịnh & Backend, QR EIP-712, tích hợp &
+  FastAPI; API metadata; dịch vụ ký QR; database; ghép frontend với contract; deploy; quản lý repo \\
+\bottomrule
+\end{tabularx}
+
+Nguyên tắc trong tài liệu phân công: \emph{không ai phải đợi người khác làm xong mới bắt đầu}. Muốn vậy,
+cả nhóm phải dùng chung một bộ tên trường và một giao diện (mục~\ref{sec:giaodien}).
+
+\subsection{Nguồn tài liệu}
+\begin{itemize}
+  \item \emph{Project Guide \& Checklist}: phạm vi MVP, bonus, checklist bốn giai đoạn, pitch deck, rủi ro.
+  \item \emph{Task 1 User Flow + Task 2 Business Rules} (bản 1.0, 14/11): luồng A--D, 22 quy tắc
+        BR-01 đến BR-22, ma trận trạng thái.
+  \item \emph{Phân công \& hướng dẫn 3 thành viên}: hướng dẫn từng người, lịch theo ngày, checklist.
+  \item Repo \code{commitment-stake}: commit \code{80ca65b} (khung thư mục và README) và các commit giao diện
+        của Trâm Anh ngày 17/11 (đến \code{bfbb0c2}).
+  \item Tin nhắn của Trâm Anh ngày 18/11 về phân quyền Organizer.
+\end{itemize}
+
+% =============================================================================
+\section{Hiện trạng sáng 18/11}
+% =============================================================================
+
+Bảng dưới so kế hoạch bản 1.0 với những gì \textbf{đang có trên repo} (nhánh \code{main}, commit
+\code{bfbb0c2}). Việc đã làm trên máy riêng mà chưa đẩy lên thì không có ở đây, nên sáng nay mỗi người cần
+đẩy code lên để cả nhóm thấy đúng hiện trạng.
+
+\begin{tabularx}{\textwidth}{L{2.6cm}L{5.2cm}Y}
+\toprule
+\headrow \head{Phần} & \head{Kế hoạch đến hết 17/11} & \head{Trên repo sáng 18/11} \\
+\midrule
+Frontend (Trâm Anh) & 4 trang dữ liệu mẫu; kết nối ví; Explore và Event Details đọc API &
+  \textbf{Đã có} 22 file giao diện cho đủ 4 màn hình và phần phân quyền Organizer trên giao diện; toàn bộ
+  dùng dữ liệu mẫu. \textbf{Chưa chạy được} từ bản clone (mục~\ref{sec:danhgiafe}). Chưa kết nối ví thật. \\
+Contract (Như) & MockUSDC; \code{createEvent}, \code{register}, \code{checkIn} và test; bản v0 trên Fuji &
+  Chưa có file nào trong \code{contracts/} \\
+Backend (Thịnh) & \code{/health}, \code{/events}; ký QR; đăng nhập organizer; test chéo chữ ký &
+  Chưa có code trong \code{backend/} \\
+Tài liệu & \code{DECISIONS.md}; chuyển \code{.docx} sang Markdown & Chưa có \code{DECISIONS.md};
+  \code{USER_FLOW.md} và \code{BUSINESS_RULES.md} vẫn chỉ có tiêu đề \\
+Quy trình git & Mỗi việc một nhánh, gộp qua Pull Request & Code frontend được tải thẳng lên \code{main}
+  bằng nút tải file của trang web GitHub; nhánh \code{main} chưa được bảo vệ \\
+\bottomrule
+\end{tabularx}
+
+\begin{hopcanhbao}{Kết luận}
+Theo những gì có trên repo, mốc \textbf{G1 cũ (23:00 ngày 17/11) đã trượt}. Bản 1.0 đã quy định việc phải
+làm khi trượt G1: bỏ hẳn bonus, áp dụng mục cắt giảm 1--3, cả nhóm dồn vào luồng cọc \ra\ check-in \ra\
+hoàn cọc trước khi làm việc khác. Bản 1.1 làm đúng như vậy và dời các mốc (mục~\ref{sec:lich}):
+\textbf{G1} sang 23:00 ngày 18/11, \textbf{G2} sang 18:00 ngày 19/11, \textbf{G3} sang 12:00 ngày 20/11.
+Riêng việc dời G3 (khóa tính năng) là \dexuat, vì nhóm từng chốt khóa tính năng cuối ngày 19/11.
+\end{hopcanhbao}
+
+\subsection{Đánh giá phần frontend Trâm Anh đã đẩy lên}\label{sec:danhgiafe}
+
+\textbf{Điểm tốt}
+\begin{itemize}
+  \item Đủ 4 màn hình, bố cục gọn, có thanh điều hướng riêng cho điện thoại; có trạng thái đang tải, lỗi
+        và danh sách trống.
+  \item Dữ liệu mẫu được dán nhãn rõ ở mọi nơi (dải ``Demo preview'' đầu trang, nhãn Demo, hộp ``Demo
+        only: no funds are moved''), đúng yêu cầu không giả lập dữ liệu on-chain.
+  \item Lớp dữ liệu (\code{eventApi.js}, \code{blockchainService.js}) tách khỏi giao diện. Khi thay dữ liệu
+        mẫu bằng API và contract thật, phần lớn chỉ phải sửa hai file này.
+  \item Có hộp xác nhận trước khi đặt cọc và trước khi finalize.
+  \item Phân quyền trên giao diện làm cẩn thận: ẩn menu Organizer, chặn vào thẳng trang \code{/organizer},
+        không dùng lại kết quả phân quyền của ví trước đó, và ghi rõ trong code rằng đây chỉ là chặn ở
+        giao diện.
+  \item Vé có mã QR riêng. Nên giữ ý này: cho mã chứa địa chỉ ví để nhân viên quét là tìm ra người đó trong
+        danh sách đăng ký.
+\end{itemize}
+
+\textbf{Phải sửa ngay vì chưa chạy được}
+\begin{enumerate}
+  \item \textbf{Thiếu file để chạy:} không có \code{package.json}, \code{index.html}, \code{vite.config},
+        cấu hình Tailwind (màu \code{navy-*} và hiệu ứng \code{animate-fade-up} là tự định nghĩa).
+        \code{App.jsx}, \code{main.jsx}, \code{index.css}, \code{constants.js} bị đẩy nhầm vào
+        \code{contracts/src/}, sau đó bị xóa và chưa được đưa lại vào \code{frontend/}.
+  \item \textbf{Mất cấu trúc thư mục:} cả 22 file nằm chung trong \code{frontend/src/components/}, trong khi
+        lệnh \code{import} trỏ tới \code{pages/}, \code{context/}, \code{services/}, \code{data/},
+        \code{utils/}, \code{components/organizer/}\dots{} nên không build được.
+\end{enumerate}
+Cách sửa: Trâm Anh đẩy lại nguyên thư mục dự án Vite trên máy mình (trừ \code{node_modules}) bằng git hoặc
+GitHub Desktop, trên một nhánh riêng, rồi mở Pull Request. Không dùng nút tải file của trang web GitHub vì
+cách đó dễ làm mất thư mục con. Thịnh hỗ trợ phần git nếu cần.
+
+\textbf{Lệch với nghiệp vụ đã chốt} (sửa trong ngày 18/11, trước khi nối contract)
+
+\begin{longtable}{L{5.3cm}L{7.6cm}L{2.8cm}}
+\toprule
+\headrow \head{Giao diện hiện tại} & \head{Nghiệp vụ đã chốt} & \head{Căn cứ} \\
+\midrule
+\endhead
+Hoàn cọc khi organizer finalize sự kiện & Hoàn cọc \textbf{ngay lúc check-in}, trong cùng giao dịch
+  \code{checkIn}. Finalize chỉ xử lý tiền của người vắng mặt. & C-07, BR-14, luồng C \\
+Organizer bấm ``Check in'' trong bảng attendee là xong & Organizer chỉ cấp bằng chứng; attendee tự gửi giao
+  dịch \code{checkIn} từ ví của mình & Mục~\ref{sec:luongcheckin} \\
+Một QR chung cho cả sự kiện, treo ở cổng cho mọi người quét & Mỗi QR cấp riêng cho một ví, sau khi nhân
+  viên xác nhận người đó có mặt. QR chung thì ai ở nhà được gửi ảnh cũng check-in được. & C-05, BR-11 \\
+Thời hạn QR chọn lúc tạo mã: 30 giây, 1, 5, 15 phút & Chọn khi tạo sự kiện, trong khoảng 1--30 phút, khóa
+  theo sự kiện & C-04, BR-09 \\
+Form tạo sự kiện thiếu hạn đăng ký, khung check-in, thời hạn QR, chế độ no-show, ví quỹ & Có đủ các trường
+  ở mục~\ref{sec:schema} & BR-02 \\
+Cọc mặc định 10, tối thiểu 1; sự kiện mẫu cọc 10 và 15 & 2--5 mUSDC & C-02, BR-04 \\
+Gọi token là ``USDC'' & Gọi là ``mUSDC'', để không bị hiểu là USDC thật & C-01, BR-22 \\
+Một cách xử lý duy nhất (tiền vắng mặt về quỹ); không có Claim, không có Hủy sự kiện & Hai chế độ
+  \code{EVENT_FUND} và \code{ATTENDEE_SPLIT}; có Claim và Hủy & C-08, C-10 \\
+\code{id} dạng chuỗi \code{evt-...}; trạng thái \code{open}, \code{closed}, \code{ended} & \code{eventId}
+  là số; trạng thái \code{OPEN}, \code{FINALIZED}, \code{CANCELLED}. Open, Closed, Ended chỉ là nhãn hiển
+  thị. & Mục~\ref{sec:schema}, P-09 \\
+\bottomrule
+\end{longtable}
+
+Phần lớn các điểm trên là sửa chữ và thêm trường dữ liệu, làm nhanh. Tốn công nhất là bỏ QR chung và đổi
+nút ``Check in'' của organizer thành nút ``Xác nhận có mặt và cấp QR'' cho từng người.
+
+% =============================================================================
+\section{Các quyết định}
+% =============================================================================
+
+\subsection{Đã chốt trong tài liệu của nhóm \texorpdfstring{\dachot}{}}
+\begin{longtable}{L{1.2cm}L{4.1cm}L{10.6cm}}
+\toprule
+\headrow \head{Mã} & \head{Nội dung} & \head{Quyết định} \\
+\midrule
+\endhead
+C-01 & Mạng và token & Avalanche Fuji; MockUSDC 6 decimals; không tiền thật, không yield (BR-22). \\
+C-02 & Mức cọc & Organizer chọn 2--5 mUSDC, một mức cho mỗi sự kiện (BR-04). \\
+C-03 & Thời gian check-in & Organizer đặt \code{checkInStart} và \code{checkInEnd} cho từng sự kiện;
+       ngoài khung này không check-in được (BR-08). \\
+C-04 & Thời hạn QR (TTL) & Organizer chọn trong khoảng 1--30 phút, khóa theo sự kiện (BR-09). Hạn của mỗi
+       chữ ký là $\min(\text{lúc cấp} + \text{TTL},\ \text{checkInEnd})$ (BR-10). \\
+C-05 & Xác minh có mặt & Chỉ cấp chữ ký check-in sau khi nhân viên kiểm tra người thật tại cổng (BR-11). \\
+C-06 & Nội dung chữ ký & Gắn \code{eventId}, \code{attendee}, \code{nonce}, \code{deadline}; domain
+       EIP-712 chứa \code{chainId} và \code{verifyingContract} (BR-12). \\
+C-07 & Hoàn cọc & Check-in hợp lệ hoàn đúng khoản cọc, đúng một lần; đổi trạng thái trước rồi mới
+       chuyển token (BR-13, BR-14). \\
+C-08 & Xử lý no-show & Hai chế độ, chọn khi tạo sự kiện, không đổi sau đó (BR-16). Ở chế độ chia, mỗi ví
+       tự \code{claim}, không chuyển hàng loạt để tránh tốn gas (BR-17). \\
+C-09 & Không ai check-in & Không chia cho 0; toàn bộ quỹ no-show về ví quỹ (BR-18). \\
+C-10 & Hủy sự kiện & Hoàn đủ cọc cho mọi người đã đóng, không tính no-show (BR-19). \\
+C-11 & Khóa chính sách & Sau lần đặt cọc đầu tiên không được đổi tiền cọc, thời gian check-in, cách chia
+       (BR-05). Cách đơn giản nhất: contract \textbf{không có hàm sửa sự kiện}. \\
+C-12 & Minh bạch & Mọi bước đều phát event log: tạo, cọc, check-in, hoàn, chốt, claim, hủy (BR-20). \\
+C-13 & Bảo mật & Không lưu khóa bí mật trong frontend, repo hay database (BR-21). \\
+C-14 & Công nghệ & React + Tailwind; FastAPI + SQLite/SQLModel; Solidity 0.8.24 (EVM \code{cancun}),
+       OpenZeppelin 5.x, Foundry. \\
+C-15 & Thứ tự bonus & Analytics Dashboard, rồi POAP NFT. Hủy sớm, danh sách chờ, mock yield: không ưu tiên. \\
+C-16 & Điều kiện làm bonus & 17/11 chưa chạy được cọc \ra\ hoàn cọc thì dừng mọi bonus. Khóa tính năng cuối
+       ngày 19/11. \\
+C-17 & Phân quyền & Ba vai trò Attendee, Organizer, Admin. Chỉ ví được Admin duyệt mới tạo và quản lý sự
+       kiện; mỗi Organizer chỉ quản lý sự kiện của mình. Trâm Anh thông báo ngày 18/11; chi tiết
+       ở mục~\ref{sec:phanquyen}. \\
+\bottomrule
+\end{longtable}
+
+\subsection{Cần chốt (đề xuất từ 16/11) \texorpdfstring{\dexuat}{}}\label{sec:canchot}
+
+Mỗi dòng gồm vấn đề, phương án Thịnh đề xuất và lý do. Người ghi trong ngoặc là người có tiếng nói cuối.
+
+\begin{longtable}{L{1.1cm}L{3.6cm}L{6.3cm}L{4.9cm}}
+\toprule
+\headrow \head{Mã} & \head{Vấn đề} & \head{Đề xuất} & \head{Lý do} \\
+\midrule
+\endhead
+P-01 & Tên trường dữ liệu (cả nhóm) &
+  Dùng một bộ tên duy nhất ở mục~\ref{sec:schema}: \code{registrationDeadline}, \code{qrTtlSeconds},
+  \code{noShowRule} với giá trị \code{EVENT_FUND} hoặc \code{ATTENDEE_SPLIT}. &
+  Ba tài liệu đang gọi cùng một thứ bằng ba tên khác nhau. Không chốt thì frontend, backend và contract
+  sẽ không khớp. \\
+P-02 & Ai được tạo sự kiện &
+  \textbf{Đã thay} bằng phân quyền Organizer theo đề xuất của Trâm Anh ngày 18/11 (C-17,
+  mục~\ref{sec:phanquyen}). Đề xuất cũ ``ai cũng tạo được'' bỏ. &
+  Phân quyền khớp BR-01 gốc và chặn sự kiện rác. \\
+P-03 & Ký check-in ở đâu (Thịnh, Như) &
+  \textbf{Backend ký} bằng một khóa riêng chỉ dùng cho check-in, đúng như phân công. Mỗi sự kiện lưu địa
+  chỉ \code{checkInSigner} trên contract. Dự phòng: organizer ký ngay trên trình duyệt. &
+  Nhân viên bấm một nút là có QR, không phải xác nhận trên ví cho từng khách. Phương án dự phòng không
+  cần khóa ở backend, dùng khi phần đăng nhập organizer không kịp. \\
+P-04 & Nonce (Thịnh, Như) &
+  Backend sinh số ngẫu nhiên; contract đánh dấu nonce đã dùng theo từng sự kiện. &
+  Trạng thái ``đã check-in'' vốn đã chặn dùng lại, nhưng thêm ba dòng code thì khớp đúng BR-13 và test
+  ``nonce đã dùng'' có lý do từ chối rõ ràng. \\
+P-05 & Ai gọi \code{finalize} (Như) &
+  \textbf{Bất kỳ ai} cũng gọi được sau \code{checkInEnd}. Tài liệu gốc (BR-15) ghi chỉ organizer. &
+  Nếu organizer quên hoặc cố tình không gọi, tiền của mọi người bị kẹt mãi. Kết quả \code{finalize} do
+  contract tính nên ai gọi cũng như nhau. Giao diện vẫn chỉ hiện nút cho organizer (R-06). \\
+P-06 & Lấy mUSDC thử nghiệm (Như) &
+  Thêm hàm \code{faucet()} công khai trong MockUSDC: mỗi lần nhận 10 mUSDC, mỗi ví một lần mỗi ngày. Giữ
+  \code{mint} cho owner. &
+  Hiện chỉ owner mint được, nên reviewer không tự lấy được token để thử. \\
+P-07 & Chuyển tiền khi chốt (Như) &
+  \code{EVENT_FUND}: chuyển thẳng quỹ no-show về \code{fundWallet} ngay trong \code{finalize}.
+  \code{ATTENDEE_SPLIT}: mỗi người nhận $\lfloor \text{quỹ} / \text{số người check-in} \rfloor$ khi
+  \code{claim}; phần dư lẻ về \code{fundWallet} lúc \code{finalize}. &
+  Một lần chuyển duy nhất nên không lo tốn gas. \code{fundWallet} bắt buộc ở cả hai chế độ vì còn nhận
+  phần dư và trường hợp không ai check-in. \\
+P-08 & Sức chứa (Như) &
+  \code{capacity} bắt buộc $\ge 1$; \code{register} từ chối khi đã đủ chỗ. &
+  Đoạn code mẫu trong tài liệu phân công chưa kiểm tra sức chứa, trong khi BR-06 yêu cầu. \\
+P-09 & Trạng thái sự kiện (cả nhóm) &
+  Trên contract chỉ có \code{OPEN}, \code{FINALIZED}, \code{CANCELLED}; bỏ \code{DRAFT}. Nhãn trên giao
+  diện (Open, Closed, Ended) suy ra từ thời gian. &
+  Sự kiện tạo xong là mở ngay, không cần bước nháp. Ít trạng thái thì ít lỗi. \\
+P-10 & Nguồn dữ liệu cho giao diện (Thịnh, Trâm Anh) &
+  Backend trả danh sách, chi tiết và thống kê sự kiện (gộp metadata với số liệu đọc từ contract). Trạng
+  thái vé của ví đang kết nối thì frontend đọc thẳng contract. Contract có biến đếm và hàm \code{view},
+  không quét event log. &
+  Frontend chỉ cần một lời gọi cho mỗi trang. RPC công khai giới hạn khoảng block khi quét log, nên đếm
+  bằng log dễ thiếu số. \\
+P-11 & QR trên điện thoại (Trâm Anh, Thịnh) &
+  QR chứa một đường link tới trang check-in kèm bằng chứng. Thêm nút dự phòng ``Lấy bằng chứng check-in''
+  trong My Ticket (gọi \code{/checkin/status}). &
+  Camera điện thoại mở link bằng trình duyệt thường, nơi không có ví. Nút dự phòng giúp attendee ở
+  nguyên trong trình duyệt của ví. Bằng chứng chỉ ví đó dùng được nên lộ cũng vô hại. \\
+P-12 & Xung đột lợi ích ở \code{EVENT_FUND} (cả nhóm) &
+  Giao diện chọn sẵn \code{ATTENDEE_SPLIT}; luôn hiện công khai \code{fundWallet}; chuẩn bị câu trả lời
+  cho pitch. &
+  Ở \code{EVENT_FUND}, organizer hưởng tiền no-show nên có động cơ không cấp chữ ký. Giám khảo rất có
+  thể hỏi câu này. \\
+P-13 & Thư viện frontend (Trâm Anh) &
+  Dùng \code{wagmi} + \code{viem} để nối ví và gọi contract. TypeScript nếu Trâm Anh đã quen, không thì
+  JavaScript. &
+  Đây là bộ thư viện phổ biến cho React. Còn 5 ngày nên không học thêm ngôn ngữ mới. \\
+P-14 & Nơi deploy web (Thịnh, Trâm Anh) &
+  Frontend lên một dịch vụ web tĩnh; backend lên một dịch vụ chạy được Python. Chọn dịch vụ cụ thể và
+  kiểm tra gói miễn phí chậm nhất ngày 18/11. &
+  Cần link demo cho bài nộp. Gói miễn phí thường ``ngủ'' khi không dùng và xóa file SQLite khi deploy
+  lại, nên phải thử sớm. \\
+P-15 & Hủy sự kiện (Như) &
+  Chỉ organizer gọi \code{cancelEvent}, và chỉ khi sự kiện chưa \code{finalize}. Sau đó mỗi người tự gọi
+  \code{refundCancelled}. &
+  Người đã check-in thì đã nhận lại cọc, nên chỉ những vé còn ở trạng thái đã đăng ký mới hoàn tiếp. \\
+\bottomrule
+\end{longtable}
+
+\subsection{Phân quyền Organizer (bổ sung 18/11)}\label{sec:phanquyen}
+
+Ngày 18/11 Trâm Anh thông báo nhóm áp dụng phân quyền: không phải ai kết nối ví cũng tạo và quản lý được
+sự kiện. Có ba vai trò:
+
+\begin{tabularx}{\textwidth}{L{2.4cm}Y}
+\toprule
+\headrow \head{Vai trò} & \head{Được làm gì} \\
+\midrule
+Attendee & Mọi ví. Xem sự kiện, đăng ký, đặt cọc, xem vé, check-in, nhận hoàn cọc, claim. \\
+Organizer & Chỉ ví đã được Admin duyệt. Vào Organizer Dashboard, tạo sự kiện, xem danh sách người tham dự,
+  cấp QR check-in, finalize, hủy sự kiện. Mỗi Organizer chỉ quản lý sự kiện do mình tạo. \\
+Admin & Duyệt hoặc thu hồi quyền Organizer. Trước mắt chưa làm giao diện Admin. \\
+\bottomrule
+\end{tabularx}
+
+\textbf{Đánh giá của Thịnh: đồng ý.} Cách này khớp với BR-01 trong tài liệu gốc (``chỉ ví organizer được
+phép tạo/quản trị sự kiện''), chặn được người lạ tạo sự kiện rác hoặc sự kiện lừa để thu tiền cọc, và chi
+phí thêm nhỏ: khoảng 15 dòng contract và 4 test. Đề xuất P-02 cũ (``ai cũng tạo được'') vì vậy bỏ.
+
+Trâm Anh nói đúng rằng phần đã làm ở frontend mới là chặn giao diện: ai biết dùng công cụ vẫn gọi thẳng
+contract được. Bảo vệ thật phải nằm ở contract và backend. Cách làm cụ thể dưới đây là \dexuat:
+
+\begin{longtable}{L{1.1cm}L{3.4cm}L{11.3cm}}
+\toprule
+\headrow \head{Mã} & \head{Vấn đề} & \head{Đề xuất và lý do} \\
+\midrule
+\endhead
+R-01 & Danh sách duyệt nằm ở đâu &
+  \textbf{Trên contract}, là một bảng \code{isOrganizer[address]}. Backend và frontend chỉ đọc từ đó, không
+  giữ danh sách riêng. Nếu backend có danh sách riêng thì hai danh sách sẽ lệch nhau, và ví bị chặn ở
+  backend vẫn gọi thẳng contract được. \\
+R-02 & Admin là ai, duyệt bằng cách nào &
+  Admin là ví deploy contract (dùng \code{Ownable} của OpenZeppelin). Admin gọi
+  \code{setOrganizer(address, true)} để duyệt, \code{false} để thu hồi. Chưa có giao diện Admin: gọi bằng
+  \code{cast send}, Remix, hoặc tab ``Write contract'' trên explorer. Script deploy tự duyệt sẵn các ví
+  organizer dùng cho demo. \\
+R-03 & Thu hồi quyền thì sự kiện cũ ra sao &
+  Thu hồi \textbf{chỉ chặn tạo sự kiện mới}. Sự kiện đã tạo vẫn chạy bình thường: organizer đó vẫn cấp QR,
+  finalize, hủy được; attendee vẫn check-in, nhận hoàn cọc, claim. Nếu thu hồi làm đóng băng sự kiện thì
+  tiền cọc của attendee bị kẹt, hoặc họ đến mà không check-in được và mất cọc. \\
+R-04 & Không đụng sự kiện của người khác &
+  Contract kiểm tra người gọi đúng là organizer của sự kiện ở \code{cancelEvent}. Backend kiểm tra như vậy ở
+  \code{POST /events/metadata} và \code{POST /checkin/issue}, đọc organizer của sự kiện từ contract. \\
+R-05 & ``Được ủy quyền'' quản lý sự kiện &
+  \textbf{Không làm trong MVP.} Nhân viên ở cổng đăng nhập bằng ví organizer trên máy của ban tổ chức. Ủy
+  quyền cho ví khác đưa vào lộ trình phát triển. \\
+R-06 & Ai được finalize &
+  Giao diện chỉ hiện nút Finalize cho organizer, đúng ý Trâm Anh. Contract vẫn cho bất kỳ ai gọi sau
+  \code{checkInEnd} (P-05). Hai điều này không mâu thuẫn: finalize không có lựa chọn nào, kết quả do
+  contract tính, nên mở cho mọi người chỉ để phòng organizer biến mất làm tiền kẹt. \\
+R-07 & Admin có chạm được tiền không &
+  \textbf{Không.} Contract không có hàm nào cho Admin rút tiền, sửa sự kiện hay đổi kết quả check-in. Admin
+  chỉ quyết định ai được mở sự kiện mới. Đây là câu trả lời khi giám khảo hỏi ``vậy có tập trung quyền
+  không''. \\
+R-08 & Phân quyền ở frontend &
+  Thay \code{fetchOrganizerAccess} mẫu bằng việc đọc \code{isOrganizer(address)} trực tiếp từ contract
+  (không tốn phí, không cần đăng nhập). Kết quả chỉ dùng để ẩn hoặc hiện giao diện. \\
+R-09 & Reviewer không tự tạo sự kiện được &
+  Đây là hệ quả của phân quyền. Cách bù: (1) có sẵn sự kiện demo để reviewer đăng ký, đặt cọc, check-in như
+  attendee; (2) video quay đủ phía organizer; (3) README hướng dẫn tự deploy một bản contract, khi đó ví
+  deploy là Admin và tự duyệt mình được. Không làm form ``xin quyền Organizer''. \\
+\bottomrule
+\end{longtable}
+
+\textbf{Phần việc thêm cho từng người}
+\begin{itemize}
+  \item \textbf{Như (contract):} thêm \code{Ownable}, \code{isOrganizer}, \code{setOrganizer}, log
+        \code{OrganizerUpdated}; \code{createEvent} yêu cầu ví đã duyệt; \code{cancelEvent} yêu cầu đúng
+        organizer của sự kiện; script deploy duyệt sẵn ví demo; 4 test ở mục~\ref{sec:kichban} (E-20 đến
+        E-23).
+  \item \textbf{Thịnh (backend):} đăng nhập bằng chữ ký ví (\code{/auth/challenge}, \code{/auth/verify},
+        đã có trong kế hoạch); thêm \code{GET /auth/me} trả vai trò đọc từ contract; các endpoint quản trị
+        yêu cầu đăng nhập và kiểm tra đúng organizer của sự kiện.
+  \item \textbf{Trâm Anh (frontend):} giữ phần chặn giao diện đã làm; đổi nguồn kiểm tra vai trò sang
+        contract (R-08); chỉ hiện nút Finalize và Hủy cho organizer của đúng sự kiện; trang Organizer chỉ
+        liệt kê sự kiện của ví đang kết nối.
+  \item \textbf{Cả nhóm:} gửi địa chỉ ví (chỉ địa chỉ \code{0x...}, không bao giờ gửi khóa bí mật) sẽ dùng
+        làm organizer trong demo cho Như trước tối 18/11.
+\end{itemize}
+
+\subsection{Những chỗ kế hoạch này khác với tài liệu gốc}
+\begin{longtable}{L{5.2cm}L{5.1cm}L{5.6cm}}
+\toprule
+\headrow \head{Tài liệu gốc ghi} & \head{Kế hoạch này dùng} & \head{Lý do} \\
+\midrule
+\endhead
+``Thời hạn 5 phút'' cho QR (Checklist, GĐ2) & TTL do organizer chọn, 1--30 phút &
+  Hai tài liệu còn lại đều ghi TTL tùy chỉnh; đây là bản mới hơn. \\
+\code{registerDeadline}, \code{registrationEnd} & \code{registrationDeadline} & Thống nhất một tên. \\
+\code{qrTTL}, \code{qrValidityMinutes}, \code{qrValiditySeconds} & \code{qrTtlSeconds} (giao diện hiện
+  phút) & Contract tính bằng giây; một tên, một đơn vị. \\
+\code{SHARE_ATTENDEES}, \code{payoutMode} & \code{ATTENDEE_SPLIT}, \code{noShowRule} & Thống nhất một tên. \\
+\code{organizerAddress} & \code{organizer} & Trùng tên trường trong contract. \\
+\code{EventFactory} (nếu cần) & Không dùng & Một \code{CommitmentPool} chứa nhiều sự kiện là đủ. \\
+\code{createEvent}: mức cọc $> 0$ & Mức cọc trong 2--5 mUSDC & Theo BR-04. \\
+Trạng thái \code{DRAFT} & Bỏ & Xem P-09. \\
+\code{forge init --no-git}, \code{forge install ... --no-git} & \code{forge init --force} rồi
+  \code{forge install} & Thư mục đã có sẵn file; bỏ \code{--no-git} để thư viện là git submodule. \\
+\code{pip freeze > requirements.txt} & Ghim tay từng thư viện & \code{pip freeze} ghi đè bằng hàng chục
+  thư viện phụ. \\
+Cài \code{qrcode[pil]} ở backend & Frontend tự vẽ QR & Backend chỉ trả dữ liệu; bớt một thư viện. \\
+Một biến \code{CONTRACT_ADDRESS} & \code{COMMITMENT_POOL_ADDRESS} và \code{MOCK_USDC_ADDRESS} &
+  Có hai contract nên cần hai tên rõ ràng. \\
+Một file \code{.env} chung & Mỗi phần một file \code{.env} & Mỗi công cụ chỉ đọc \code{.env} trong thư mục
+  của nó. \\
+\bottomrule
+\end{longtable}
+
+% =============================================================================
+\section{Giao diện chung để làm song song}\label{sec:giaodien}
+% =============================================================================
+
+Mục này là ``hợp đồng'' giữa ba người. Khi nó được chốt, Trâm Anh làm giao diện với dữ liệu mẫu, Như viết
+contract, Thịnh viết API, và ba phần sẽ khớp nhau khi ghép. \textbf{Muốn đổi gì ở đây phải báo cả nhóm.}
+Toàn bộ mục này là \dexuat\ cho tới khi được ghi vào \code{docs/DECISIONS.md}.
+
+\subsection{Tên trường và dữ liệu mẫu}\label{sec:schema}
+
+\begin{tabularx}{\textwidth}{L{4.1cm}L{4.7cm}Y}
+\toprule
+\headrow \head{Trường} & \head{Trong API (JSON)} & \head{Trên contract} \\
+\midrule
+\code{eventId} & số nguyên & \code{uint256}, tăng dần từ 1 \\
+\code{title}, \code{description}, \code{location}, \code{bannerUrl} & chuỗi & không lưu on-chain \\
+\code{organizer}, \code{fundWallet}, \code{checkInSigner} & chuỗi địa chỉ \code{0x...} & \code{address} \\
+\code{depositAmount} & chuỗi \code{"3.00"} & \code{uint256}, ví dụ \code{3000000} \\
+\code{capacity} & số nguyên & \code{uint32} \\
+\code{registrationDeadline}, \code{startTime}, \code{endTime}, \code{checkInStart}, \code{checkInEnd} &
+  chuỗi ISO 8601 có múi giờ & Unix timestamp tính bằng giây \\
+\code{qrTtlSeconds} & số nguyên (giao diện đổi ra phút) & \code{uint32}, từ 60 đến 1800 \\
+\code{noShowRule} & \code{"EVENT_FUND"} hoặc \code{"ATTENDEE_SPLIT"} & \code{enum} \\
+\code{status} & \code{"OPEN"}, \code{"FINALIZED"}, \code{"CANCELLED"} & \code{enum} \\
+\bottomrule
+\end{tabularx}
+
+Ví dụ một sự kiện do \code{GET /events/1} trả về:
+
+\begin{Verbatim}
+{
+  "eventId": 1,
+  "title": "AI Innovation Workshop",
+  "description": "Buổi workshop về ứng dụng AI",
+  "location": "VNU",
+  "bannerUrl": null,
+  "organizer": "0x1111111111111111111111111111111111111111",
+  "fundWallet": "0x2222222222222222222222222222222222222222",
+  "checkInSigner": "0x3333333333333333333333333333333333333333",
+  "depositAmount": "3.00",
+  "depositAmountRaw": "3000000",
+  "capacity": 50,
+  "registrationDeadline": "2026-11-20T07:30:00+07:00",
+  "startTime": "2026-11-20T08:00:00+07:00",
+  "endTime": "2026-11-20T11:00:00+07:00",
+  "checkInStart": "2026-11-20T08:00:00+07:00",
+  "checkInEnd": "2026-11-20T09:30:00+07:00",
+  "qrTtlSeconds": 600,
+  "noShowRule": "ATTENDEE_SPLIT",
+  "status": "OPEN",
+  "registeredCount": 2,
+  "checkedInCount": 1
+}
+\end{Verbatim}
+
+\code{depositAmountRaw} là số nguyên dạng chuỗi để frontend đưa thẳng vào \code{approve} mà không phải tự
+nhân với $10^6$.
+
+\subsection{Giao diện contract}
+Bản đầy đủ (kèm event log và tên lỗi) nằm ở \code{shared/interfaces/ICommitmentPool.sol}.
+
+Như là người quyết định cuối về contract. Bản dưới chỉ để frontend và backend biết sẽ gọi những hàm nào.
+
+\begin{Verbatim}
+enum NoShowRule   { EVENT_FUND, ATTENDEE_SPLIT }
+enum EventStatus  { OPEN, FINALIZED, CANCELLED }
+enum TicketStatus { NONE, REGISTERED, CHECKED_IN, CANCEL_REFUNDED }
+
+struct EventConfig {                 // tham số của createEvent
+    uint64  registrationDeadline;    // Unix giây
+    uint64  startTime;
+    uint64  endTime;
+    uint64  checkInStart;
+    uint64  checkInEnd;
+    uint32  qrTtlSeconds;            // 60 .. 1800
+    uint32  capacity;                // >= 1
+    uint256 depositAmount;           // 2000000 .. 5000000
+    NoShowRule noShowRule;
+    address fundWallet;              // khác address(0)
+    address checkInSigner;           // khác address(0)
+}
+
+// Phân quyền (bổ sung 18/11). Admin = ví deploy, dùng Ownable của OpenZeppelin.
+mapping(address => bool) public isOrganizer;                       // ví được duyệt
+function setOrganizer(address account, bool approved) external;    // chỉ Admin
+event OrganizerUpdated(address indexed account, bool approved);
+
+// Hàm thay đổi trạng thái
+// createEvent: chỉ ví đã duyệt.  cancelEvent: chỉ organizer của sự kiện đó.
+function createEvent(EventConfig calldata cfg) external returns (uint256 eventId);
+function register(uint256 eventId) external;
+function checkIn(uint256 eventId, uint256 nonce, uint256 deadline,
+                 bytes calldata signature) external;
+function finalize(uint256 eventId) external;
+function claim(uint256 eventId) external;
+function cancelEvent(uint256 eventId) external;
+function refundCancelled(uint256 eventId) external;
+
+// Hàm chỉ đọc (view) cho frontend và backend
+function eventCount() external view returns (uint256);
+function owner() external view returns (address);                 // ví Admin
+function getEvent(uint256 eventId) external view returns (EventView memory);
+function ticketOf(uint256 eventId, address attendee)
+    external view returns (TicketStatus status, bool claimed);
+function getAttendees(uint256 eventId) external view returns (address[] memory);
+function usedNonce(uint256 eventId, uint256 nonce) external view returns (bool);
+// Để backend so digest EIP-712 với contract thật ngay sau khi deploy:
+function hashCheckIn(uint256 eventId, address attendee, uint256 nonce, uint256 deadline)
+    external view returns (bytes32);
+\end{Verbatim}
+
+\code{EventView} gồm toàn bộ \code{EventConfig} cộng thêm: \code{organizer}, \code{status},
+\code{registeredCount}, \code{checkedInCount}, \code{claimedCount}, \code{noShowPool},
+\code{sharePerAttendee}. Các biến đếm này cũng là cách ``theo dõi số dư theo từng sự kiện'': không được
+dùng \code{balanceOf(pool)} để tính quỹ, vì pool chứa tiền của nhiều sự kiện.
+
+Event log cần phát: \code{OrganizerUpdated}, \code{EventCreated}, \code{Registered}, \code{CheckedIn}, \code{Finalized},
+\code{Claimed}, \code{EventCancelled}, \code{CancelRefunded}. Mỗi log có \code{eventId} (và địa chỉ ví
+nếu có) được đánh \code{indexed}.
+
+\subsection{Chữ ký check-in EIP-712}\label{sec:eip712}
+
+\begin{Verbatim}
+Domain : { name: "CommitmentStake", version: "1",
+           chainId: 43113, verifyingContract: <địa chỉ CommitmentPool> }
+Kiểu   : CheckIn(uint256 eventId,address attendee,uint256 nonce,uint256 deadline)
+Chữ ký : 65 byte (r, s, v), gửi dạng chuỗi hex bắt đầu bằng 0x
+\end{Verbatim}
+
+Tên và phiên bản domain đã có sẵn trong khung code của tài liệu phân công
+(\code{EIP712("CommitmentStake", "1")}). Chuỗi kiểu \code{CheckIn(...)} phải giống nhau \textbf{từng ký tự}
+ở Python và Solidity, kể cả thứ tự trường và việc không có dấu cách sau dấu phẩy.
+
+\code{checkIn} phải kiểm tra theo thứ tự sau, rồi mới chuyển token:
+
+\begin{enumerate}
+  \item Sự kiện tồn tại và đang \code{OPEN}.
+  \item Vé của \code{msg.sender} đang ở trạng thái \code{REGISTERED} (chặn hoàn hai lần).
+  \item Thời gian hiện tại của block nằm trong \code{checkInStart} đến \code{checkInEnd}.
+  \item Thời gian hiện tại $\le$ \code{deadline}; \code{deadline} $\le$ \code{checkInEnd}; và
+        \code{deadline} $\le$ thời gian hiện tại $+$ \code{qrTtlSeconds}.
+  \item Nonce chưa dùng cho sự kiện này.
+  \item Địa chỉ khôi phục từ chữ ký bằng \code{checkInSigner} của sự kiện. Dữ liệu ký dùng
+        \code{attendee = msg.sender}, nên chữ ký cấp cho ví khác sẽ không khớp.
+  \item Ghi trạng thái (\code{CHECKED_IN}, nonce đã dùng, tăng biến đếm) \textbf{trước}, sau đó mới
+        \code{safeTransfer} tiền cọc về ví.
+\end{enumerate}
+
+\begin{hopcanhbao}{Một bẫy về thời gian}
+Điều kiện ``\code{deadline} $\le$ thời gian block $+$ \code{qrTtlSeconds}'' sẽ từ chối một chữ ký vừa cấp
+nếu đồng hồ của server chạy nhanh hơn đồng hồ của blockchain. Vì vậy backend tính
+\code{deadline = min(latestBlockTime + qrTtlSeconds, checkInEnd)}, với \code{latestBlockTime} là thời gian của block mới nhất, lấy thời gian từ RPC chứ
+không lấy từ đồng hồ server.
+\end{hopcanhbao}
+
+\subsection{API backend}
+
+\begin{tabularx}{\textwidth}{L{4.6cm}L{2.6cm}Y}
+\toprule
+\headrow \head{Endpoint} & \head{Ai gọi được} & \head{Trả về hoặc thao tác} \\
+\midrule
+\code{GET /health} & công khai & \code{{"status":"ok"}} \\
+\code{GET /config} \emph{(mới)} & công khai & \code{chainId}, địa chỉ hai contract, địa chỉ công khai của
+  ví ký check-in. Frontend dùng địa chỉ này làm \code{checkInSigner} khi tạo sự kiện. \\
+\code{GET /events} & công khai & Danh sách sự kiện theo mẫu ở mục~\ref{sec:schema} \\
+\code{GET /events/{id}} & công khai & Chi tiết một sự kiện \\
+\code{GET /events/{id}/stats} & công khai & Số đăng ký, đã check-in, no-show, tổng cọc, quỹ no-show; đọc từ
+  contract \\
+\code{GET /events/{id}/attendees} \emph{(mới)} & công khai & Ví đã đăng ký và trạng thái vé (dữ liệu on-chain
+  vốn công khai), cho danh sách ở Organizer Dashboard \\
+\code{GET /auth/challenge} \emph{(mới)} & công khai & Một chuỗi ngẫu nhiên để ví ký, chứng minh mình là chủ ví \\
+\code{POST /auth/verify} \emph{(mới)} & công khai & Kiểm tra chữ ký, trả về token đăng nhập có thời hạn \\
+\code{GET /auth/me} \emph{(mới)} & đã đăng nhập & Địa chỉ ví đang đăng nhập và vai trò (đã được duyệt làm
+  organizer chưa, có phải Admin không), đọc từ contract \\
+\code{POST /auth/logout} \emph{(mới)} & đã đăng nhập & Hủy token hiện tại \\
+\code{POST /events/metadata} & organizer của sự kiện & Lưu tên, mô tả, địa điểm, banner cho một \code{eventId}. Backend
+  kiểm tra người gọi đúng là organizer của sự kiện trên contract. \\
+\code{POST /checkin/issue} & organizer của sự kiện & Trả \code{eventId}, \code{attendee}, \code{nonce}, \code{deadline},
+  \code{signature}. Có giới hạn tần suất và ghi nhật ký. \\
+\code{GET /checkin/status} & công khai & Trạng thái vé đọc từ contract; kèm bằng chứng mới nhất còn hạn
+  (nếu có) \\
+\bottomrule
+\end{tabularx}
+
+Sáu endpoint có chữ \emph{(mới)} không có trong tài liệu gốc. \code{/auth/*} là cách thực hiện yêu cầu ``xác
+thực organizer bằng chữ ký challenge'' đã ghi sẵn; \code{/config} để frontend không phải chép tay địa chỉ;
+\code{/attendees} cho bảng người tham dự. Chi tiết request, response và mã lỗi: \code{backend/README.md}.
+
+\subsection{Luồng check-in từ đầu đến cuối}\label{sec:luongcheckin}
+\begin{enumerate}
+  \item Attendee mở trang My Ticket trong trình duyệt của ví và đưa nhân viên xem vé (địa chỉ ví).
+  \item Nhân viên đã đăng nhập bằng ví organizer ở Organizer Dashboard. Họ tìm địa chỉ ví trong danh sách
+        đã đăng ký, kiểm tra người thật có mặt, rồi bấm ``Xác nhận có mặt và cấp QR''.
+  \item Frontend gọi \code{POST /checkin/issue}. Backend kiểm tra: người gọi là organizer của sự kiện; ví
+        attendee đang \code{REGISTERED} trên contract; đang trong khung giờ check-in. Sau đó backend sinh
+        nonce, tính \code{deadline}, ký EIP-712, ghi nhật ký và trả kết quả.
+  \item Dashboard hiện QR (một đường link chứa bằng chứng) và đồng hồ đếm ngược tới lúc hết hạn.
+  \item Attendee quét QR, hoặc bấm ``Lấy bằng chứng check-in'' trong My Ticket, rồi bấm Check-in. Ví hiện
+        giao dịch \code{checkIn} để xác nhận.
+  \item Contract kiểm tra, đổi trạng thái, hoàn cọc và phát log \code{CheckedIn}.
+  \item Frontend chờ giao dịch được xác nhận rồi hiện ``Đã hoàn cọc'' kèm link explorer.
+\end{enumerate}
+
+\subsection{Luồng cấp quyền Organizer}\label{sec:luongquyen}
+\begin{enumerate}
+  \item Người muốn làm organizer gửi \textbf{địa chỉ ví} (\code{0x...}, là thông tin công khai) cho Admin
+        qua nhóm chat. Không bao giờ gửi khóa bí mật hay seed phrase.
+  \item Admin gọi \code{setOrganizer(address, true)} bằng \code{cast send}, Remix hoặc tab ``Write
+        contract'' trên explorer. Contract phát log \code{OrganizerUpdated}.
+  \item Ví đó kết nối website: frontend đọc \code{isOrganizer} từ contract và hiện menu Organizer.
+  \item Thu hồi: Admin gọi \code{setOrganizer(address, false)}. Ví đó không tạo được sự kiện mới; sự kiện cũ
+        vẫn chạy (R-03).
+\end{enumerate}
+Trong bản demo, script deploy tự duyệt sẵn các ví organizer của nhóm nên không cần làm tay bước 1--2.
+
+% =============================================================================
+\section{Lịch tổng thể (đã dời ngày 18/11)}\label{sec:lich}
+% =============================================================================
+
+\subsection{Sơ đồ thời gian}
+\begin{center}
+\begin{tikzpicture}[x=4cm,y=1cm,font=\sffamily\footnotesize]
+  % cột ngày
+  \foreach \i/\thu/\so in {0/T4/18,1/T5/19,2/T6/20,3/T7/21} {
+    \node[anchor=south] at (\i+0.5,1.0) {\textbf{\thu\ \so/11}};
+    \draw[navy!30] (\i,0.9) -- (\i,1.5);
+  }
+  \draw[navy!30] (4,0.9) -- (4,1.5);
+  % các giai đoạn
+  \fill[navy!70]    (0,0.15) rectangle (1,0.85);
+  \fill[emerald!80] (1,0.15) rectangle (2,0.85);
+  \fill[amber!80]   (2,0.15) rectangle (2.5,0.85);
+  \fill[brick!75]   (2.5,0.15) rectangle (4,0.85);
+  \node[white] at (0.5,0.5)  {\textbf{Luồng lõi trên máy}};
+  \node[white] at (1.5,0.5)  {\textbf{Ghép trên Fuji}};
+  \node[white] at (2.25,0.5) {\textbf{Kiểm thử}};
+  \node[white] at (3.25,0.5) {\textbf{Demo, tài liệu, nộp bài}};
+  % các mốc
+  \foreach \x/\ten/\mota in {1/G1/{23:00 18/11\\chạy trên máy},1.75/G2/{18:00 19/11\\chạy trên Fuji},
+                             2.5/G3/{12:00 20/11\\khóa tính năng}} {
+    \node[draw=brick,fill=white,diamond,inner sep=1.6pt,thick] at (\x,-0.55) {\textbf{\ten}};
+    \node[anchor=north,align=center,text width=2.6cm] at (\x,-0.95) {\mota};
+  }
+  \node[draw=navy,fill=navy,text=white,rounded corners=1pt,inner sep=2.5pt] at (3.75,-0.55) {\textbf{NỘP}};
+  \node[anchor=north,align=center,text width=2.6cm] at (3.6,-0.95) {mục tiêu 18:00 21/11\\hạn 23:59};
+\end{tikzpicture}
+\end{center}
+
+\subsection{Ai làm gì mỗi ngày}
+\begin{tabularx}{\textwidth}{L{1.75cm}YYY}
+\toprule
+\headrow \head{Ngày} & \head{Trâm Anh} & \head{Huỳnh Như} & \head{Phúc Thịnh} \\
+\midrule
+T4 18/11 &
+  Sáng: đẩy lại dự án chạy được; sửa các điểm lệch nghiệp vụ. Chiều--tối: kết nối ví thật; đọc vai trò từ
+  contract khi có ABI v0 &
+  MockUSDC; \code{createEvent} có phân quyền, \code{register}, \code{checkIn} và test; test chéo chữ ký;
+  deploy bản v0 lên Fuji buổi tối &
+  \code{DECISIONS.md}; bảo vệ \code{main}; duyệt PR frontend; \code{/health}, \code{/events}; ký QR và test
+  chéo; đăng nhập bằng ví \\
+\rowcolor{brick!8} \textbf{G1} 23:00 &
+  \multicolumn{3}{L{14.6cm}}{Trên máy: \code{forge test} chạy được cọc \ra\ check-in bằng chữ ký do Python
+  tạo \ra\ hoàn cọc đúng một lần. Frontend chạy được từ bản clone sạch.} \\
+T5 19/11 &
+  Đăng ký (approve, register), My Ticket, tạo sự kiện, cấp QR, trang check-in với contract thật. Tối:
+  Finalize, Claim &
+  \code{finalize}, \code{claim}, hủy sự kiện và test; deploy bản v1 trước 12:00; chạy trọn chuỗi trên Fuji &
+  Backend đọc contract; \code{/checkin/issue} hoàn chỉnh; deploy thử; ghép cùng Trâm Anh; thử ví trên điện
+  thoại \\
+\rowcolor{brick!8} \textbf{G2} 18:00 &
+  \multicolumn{3}{L{14.6cm}}{Trên Fuji, qua giao diện: một ví đăng ký \ra\ được cấp QR \ra\ check-in \ra\
+  nhận lại cọc, có tx hash.} \\
+T6 20/11 sáng &
+  Thông báo lỗi dễ hiểu; tối ưu mobile; deploy frontend &
+  Rà soát bảo mật, sửa lỗi; deploy bản cuối trước 11:00 &
+  Chủ trì kiểm thử toàn luồng; giới hạn tần suất; deploy backend \\
+\rowcolor{brick!8} \textbf{G3} 12:00 &
+  \multicolumn{3}{L{14.6cm}}{Khóa tính năng. Từ đây chỉ sửa lỗi, viết tài liệu và làm demo.} \\
+T6 20/11 chiều &
+  Ảnh chụp màn hình; slide 1--4; rà tài liệu nghiệp vụ &
+  Bảng tx hash; README contract; slide 5; tạo sự kiện demo &
+  README; quét secret, đổi repo sang Public; tập demo \\
+T7 21/11 &
+  \multicolumn{3}{L{14.6cm}}{Cả nhóm: quay video buổi sáng, chỉnh slide, kiểm tra mọi link bằng cửa sổ ẩn
+  danh, \textbf{nộp trước 18:00}. Thời gian còn lại là dự phòng.} \\
+\bottomrule
+\end{tabularx}
+
+\subsection{Ba mốc kiểm soát và việc phải làm nếu trượt}
+\begin{tabularx}{\textwidth}{L{2.5cm}YY}
+\toprule
+\headrow \head{Mốc} & \head{Điều kiện đạt} & \head{Nếu không đạt} \\
+\midrule
+\textbf{G1} 23:00 T4 18/11 &
+  \code{forge test} trên máy: \code{approve} \ra\ \code{register} \ra\ \code{checkIn} bằng chữ ký do
+  Python tạo \ra\ ví nhận lại đúng số cọc, gọi lần hai bị từ chối. Frontend chạy được từ bản clone. &
+  Áp dụng thêm mục cắt giảm 4--6. Sáng 19/11 cả ba người cùng xử lý luồng cọc \ra\ hoàn cọc trước khi làm
+  việc khác. \\
+\textbf{G2} 18:00 T5 19/11 &
+  Trên Fuji, thao tác bằng giao diện: một ví đăng ký, được cấp QR, check-in, nhận lại cọc. Có tx hash
+  của \code{approve}, \code{register}, \code{checkIn}. &
+  Tối 19/11 và sáng 20/11 chỉ làm luồng này. Áp dụng mục cắt giảm 4--8. \code{finalize} và \code{claim}
+  chứng minh bằng giao dịch gọi trực tiếp nếu giao diện không kịp. \\
+\textbf{G3} 12:00 T6 20/11 &
+  Toàn bộ kịch bản ở mục~\ref{sec:kichban} chạy được trên bản đã deploy. &
+  Vẫn khóa tính năng. Thứ gì chưa xong thì ghi vào mục ``Giới hạn'' của README, không cố thêm. \\
+\bottomrule
+\end{tabularx}
+
+\subsection{Thứ tự cắt giảm khi thiếu thời gian}\label{sec:catgiam}
+Cắt từ trên xuống. Không ai phải xin phép để cắt một mục đã đến lượt; chỉ cần báo nhóm. Mục 1--3 đã cắt từ
+18/11 vì trượt G1 cũ.
+
+\begin{enumerate}
+  \item Toàn bộ bonus (Analytics nâng cao, POAP NFT và các mục khác). \textbf{Đã cắt.}
+  \item Giao diện Admin và ủy quyền quản lý sự kiện cho ví khác (R-02, R-05). \textbf{Đã cắt.}
+  \item Ô tìm kiếm ở Explore Events. Giữ bộ lọc Open, Closed, Ended. \textbf{Đã cắt} nếu chưa làm; đã làm
+        rồi thì giữ.
+  \item Tải ảnh banner. Dùng một ảnh mặc định.
+  \item Giao diện hủy sự kiện. Giữ hàm và test trong contract; chứng minh bằng một giao dịch gọi trực tiếp.
+  \item Quét QR bằng camera ngay trong trang web. Dùng đường link và nút dự phòng.
+  \item Đăng nhập organizer ở backend. Nếu 12:00 ngày 19/11 chưa xong thì chuyển sang phương án dự phòng
+        của P-03 (organizer ký trên trình duyệt). \textbf{Không} mở \code{/checkin/issue} cho ai cũng gọi
+        được.
+  \item Deploy backend công khai. Nếu dịch vụ trục trặc thì chạy backend trên máy khi quay video, và
+        README phải hướng dẫn reviewer tự chạy.
+\end{enumerate}
+
+\begin{hopchinh}{Không bao giờ cắt}
+Cọc \ra\ check-in \ra\ hoàn cọc trên Fuji; \code{finalize} và xử lý tiền no-show; từ chối QR sai, hết hạn,
+dùng lại; chỉ ví được duyệt mới tạo được sự kiện (kiểm tra trên contract); tx hash trên explorer; README để
+reviewer tự chạy; quy tắc không lộ khóa bí mật.
+\end{hopchinh}
+
+% =============================================================================
+\section{Kế hoạch của Trâm Anh --- UI/UX và frontend}
+% =============================================================================
+
+\textbf{Đầu ra:} Figma 4 màn hình (Explore Events, Event Details, My Ticket, Organizer Dashboard); website
+React + Tailwind chạy tốt trên điện thoại; tài liệu user flow và business rules; hỗ trợ kiểm thử.
+
+\textbf{Cần từ người khác:} mẫu JSON và URL backend (Thịnh); ABI và địa chỉ contract (Như, trong
+\code{shared/}).
+
+\textbf{Đã làm đến 17/11:} giao diện 4 màn hình với dữ liệu mẫu, phân quyền Organizer trên giao diện
+(mục~\ref{sec:danhgiafe}).
+
+\ngay{T4 18/11}{Cho chạy được, sửa nghiệp vụ, kết nối ví}
+\begin{todolist}
+  \item \textbf{Việc đầu tiên, buổi sáng:} đẩy lại toàn bộ dự án Vite bằng git hoặc GitHub Desktop, trên
+        nhánh \code{feat/frontend-setup}: \code{package.json}, \code{package-lock.json}, \code{index.html},
+        \code{vite.config}, cấu hình Tailwind, \code{src/} với đúng thư mục con, cùng \code{App.jsx},
+        \code{main.jsx}, \code{index.css}, \code{constants.js}. Không đẩy \code{node_modules}. Mở Pull
+        Request để Thịnh duyệt.
+  \item Tự kiểm tra: clone repo vào một thư mục khác, chạy \code{npm install} rồi \code{npm run dev}.
+  \item Trong \code{App.jsx}, bọc trang \code{/organizer} bằng \code{RequireOrganizer} (bản cũ trên repo
+        chưa bọc).
+  \item Sửa các điểm lệch ở mục~\ref{sec:danhgiafe}: cọc 2--5 mUSDC; đổi ``USDC'' thành ``mUSDC''; chữ
+        ``hoàn cọc ngay khi check-in''; sự kiện mẫu đúng tên trường ở mục~\ref{sec:schema}.
+  \item Form tạo sự kiện thêm: hạn đăng ký; giờ bắt đầu và kết thúc check-in; thời hạn QR 1--30 phút; chế
+        độ no-show (chọn sẵn \code{ATTENDEE_SPLIT}); ví quỹ. Form tự báo lỗi khi nhập sai.
+  \item Bỏ QR chung ở bảng điều khiển và nút ``Check in'' của organizer. Thay bằng nút ``Xác nhận có mặt và
+        cấp QR'' trên từng dòng attendee (tạm dùng dữ liệu mẫu, sau gọi \code{POST /checkin/issue}).
+  \item QR trên vé chứa địa chỉ ví để nhân viên quét tìm người trong danh sách.
+  \item Kết nối ví thật bằng \code{wagmi} + \code{viem} (Core Wallet): hiện địa chỉ rút gọn; sai mạng thì hiện
+        nút chuyển sang Fuji và chưa cho gửi giao dịch.
+  \item Viết thành phần trạng thái giao dịch dùng chung: đang chờ ký, đang xử lý, thành công, thất bại, kèm
+        link tx hash.
+  \item Khi có ABI v0 (tối nay): đọc \code{isOrganizer} từ contract thay cho \code{fetchOrganizerAccess}
+        mẫu. Khi backend chạy: đổi dữ liệu mẫu sang \code{GET /events}.
+\end{todolist}
+\xongkhi{bản clone chạy được; ví Core kết nối được Fuji; form tạo sự kiện đủ trường; không còn QR chung.}
+
+\ngay{T5 19/11}{Ghép với contract thật (cần ABI và địa chỉ trong \code{shared/})}
+\begin{todolist}
+  \item Luồng đăng ký: đọc số dư mUSDC và allowance; thiếu allowance thì gọi \code{approve}; sau đó gọi
+        \code{register}; chờ giao dịch xác nhận rồi mới hiện ``Đã đăng ký''.
+  \item Nút ``Nhận mUSDC thử nghiệm'' gọi \code{faucet()} (nếu P-06 được chốt).
+  \item My Ticket: đọc \code{ticketOf} từ contract; hiện Đã đăng ký, Đã check-in và hoàn cọc, hoặc Vắng mặt;
+        hiện tx hash.
+  \item Tạo sự kiện (chỉ ví đã duyệt): lấy \code{checkInSigner} từ \code{GET /config}; gửi giao dịch
+        \code{createEvent}; đọc \code{eventId} từ log; sau đó gọi \code{POST /events/metadata}.
+  \item Organizer Dashboard: chỉ liệt kê sự kiện của ví đang kết nối; danh sách ví đã đăng ký; nút ``Xác
+        nhận có mặt và cấp QR'' gọi \code{POST /checkin/issue}; hiện QR và đồng hồ đếm ngược.
+  \item Trang check-in: đọc bằng chứng từ link QR (hoặc từ \code{/checkin/status}) rồi gọi \code{checkIn}.
+  \item Buổi tối: nút Finalize có hộp xác nhận; nút Claim cho người đã check-in ở chế độ
+        \code{ATTENDEE_SPLIT}; bảng số liệu cơ bản (tổng cọc, đã hoàn, quỹ no-show, đã claim).
+\end{todolist}
+\xongkhi{đạt mốc G2: một ví đi trọn đăng ký \ra\ QR \ra\ check-in và thấy tiền cọc quay về kèm link
+explorer.}
+
+\ngay{T6 20/11}{Sáng: hoàn thiện và khóa tính năng. Chiều: tài liệu và trình bày}
+\begin{todolist}
+  \item Đổi lỗi kỹ thuật thành câu dễ hiểu: QR hết hạn, sai ví, đã check-in, ngoài giờ check-in, hết chỗ,
+        thiếu token, thiếu AVAX trả phí, ví chưa được duyệt làm organizer.
+  \item Tối ưu mobile cho Explore, Event Details, My Ticket, trang check-in; thử trên điện thoại thật.
+  \item Chân trang có dòng ``Demo trên testnet, mUSDC không có giá trị thật''. Rà lại: dữ liệu mẫu nào còn
+        sót phải dán nhãn rõ.
+  \item Deploy frontend trước 12:00; gửi link cho nhóm; ghi vào README.
+  \item Buổi chiều: chụp ảnh màn hình 4 trang; rà \code{docs/USER_FLOW.md} và \code{docs/BUSINESS_RULES.md}
+        (bổ sung ba vai trò); phụ trách slide 1--4.
+  \item Sau 12:00 chỉ sửa lỗi giao diện, không thêm tính năng.
+\end{todolist}
+\xongkhi{toàn bộ kịch bản mục~\ref{sec:kichban} chạy được trên bản đã deploy, cả trên điện thoại.}
+
+% =============================================================================
+\section{Kế hoạch của Huỳnh Như --- smart contract}
+% =============================================================================
+
+\textbf{Đầu ra:} \code{MockUSDC.sol}; \code{CommitmentPool.sol}; test Foundry; hai contract trên Fuji; ABI,
+địa chỉ và tx hash trong \code{shared/}.
+
+\textbf{Cần từ người khác:} kiểu dữ liệu EIP-712 và một chữ ký mẫu (Thịnh); địa chỉ các ví organizer demo
+(cả nhóm).
+
+\textbf{Đã có trên repo đến 17/11:} chưa có. Nếu đã làm trên máy thì đẩy lên ngay sáng 18/11.
+
+\ngay{T4 18/11}{MockUSDC, tạo sự kiện có phân quyền, đăng ký, check-in}
+\begin{todolist}
+  \item Nếu chưa có: ví Core riêng cho hackathon (ví A, ví B), bật testnet, nhận test AVAX từ faucet. Xin
+        AVAX cho đủ các ví demo luôn trong hôm nay.
+  \item Trong \code{contracts/}: \code{forge init --force}, cài OpenZeppelin, xóa file mẫu \code{Counter},
+        viết \code{foundry.toml} (Solidity 0.8.24, EVM \code{cancun}, remapping OpenZeppelin, RPC \code{fuji}).
+  \item \code{MockUSDC.sol}: tên ``Mock USDC'', ký hiệu \code{mUSDC}, \code{decimals()} trả 6, \code{mint}
+        chỉ owner, thêm \code{faucet()} nếu P-06 được chốt.
+  \item \code{CommitmentPool.sol}, phân quyền (mục~\ref{sec:phanquyen}): kế thừa \code{Ownable}; bảng
+        \code{isOrganizer}; \code{setOrganizer} chỉ owner gọi được; log \code{OrganizerUpdated}.
+  \item \code{createEvent}: chỉ ví đã duyệt; kiểm tra thời gian, cọc 2--5 mUSDC, TTL, sức chứa, địa chỉ khác
+        0. \code{register}: còn hạn, còn chỗ, chưa đăng ký, đổi trạng thái trước rồi \code{safeTransferFrom}.
+  \item \code{checkIn} theo đúng thứ tự kiểm tra ở mục~\ref{sec:eip712}.
+  \item Test (dùng \code{vm.sign}, \code{vm.warp}): phân quyền (E-20, E-21); đặt cọc hợp lệ, trùng, thiếu
+        allowance, hết chỗ, quá hạn; check-in đúng ví, sai ví, sai người ký, hết hạn, ngoài khung giờ, nonce
+        đã dùng, check-in lần hai.
+  \item Test chéo với Thịnh (trước 15:00): so \emph{digest} của một bộ dữ liệu mẫu, rồi đưa chữ ký do Python
+        tạo vào một test Foundry.
+  \item Script deploy: MockUSDC, rồi CommitmentPool, rồi \code{setOrganizer} cho các ví organizer demo.
+  \item Buổi tối: deploy \textbf{bản v0} lên Fuji (chưa cần \code{finalize}, \code{claim}); chép ABI vào
+        \code{shared/abi/}, điền \code{shared/deployments/fuji.json}, báo nhóm.
+\end{todolist}
+\xongkhi{đạt mốc G1; bản v0 có địa chỉ trên Fuji và ABI nằm trong \code{shared/}.}
+
+\ngay{T5 19/11}{Chốt sự kiện, claim, hủy; bản deploy đầy đủ}
+\begin{todolist}
+  \item \code{finalize}: chỉ sau \code{checkInEnd}, một lần duy nhất, ai gọi cũng được (P-05, R-06); tính
+        quỹ no-show bằng mức cọc nhân số người đăng ký chưa check-in; xử lý hai chế độ, trường hợp không ai
+        check-in và phần dư lẻ (P-07).
+  \item \code{claim}: chỉ ở \code{ATTENDEE_SPLIT}, đã check-in, sau \code{finalize}, mỗi ví một lần.
+  \item \code{cancelEvent} (chỉ organizer của sự kiện) và \code{refundCancelled} (P-15).
+  \item Test: finalize sớm, hai lần; claim hai lần, khi chưa check-in, ở \code{EVENT_FUND}; hủy rồi hoàn,
+        hoàn hai lần; thu hồi quyền mà sự kiện cũ vẫn chạy (E-22); organizer khác hủy sự kiện (E-23);
+        \textbf{tổng tiền chuyển ra không bao giờ vượt tổng tiền nhận vào}.
+  \item \textbf{Trước 12:00:} deploy bản v1 đầy đủ, cập nhật \code{shared/}, báo địa chỉ mới.
+  \item Buổi chiều: tự chạy trọn chuỗi trên Fuji (lấy token \ra\ \code{approve} \ra\ \code{register} \ra\
+        \code{checkIn} \ra\ \code{finalize} \ra\ \code{claim}), ghi tx hash vào \code{docs/TEST_CASES.md}.
+  \item Hỗ trợ Trâm Anh và Thịnh khi gọi hàm bị từ chối.
+\end{todolist}
+\xongkhi{mọi test qua; bản v1 trên Fuji đã chạy trọn chuỗi và có đủ tx hash.}
+
+\ngay{T6 20/11}{Sáng: rà soát và bản cuối. Chiều: bằng chứng và trình bày}
+\begin{todolist}
+  \item Đọc lại từng hàm chuyển tiền: trạng thái đã đổi trước khi chuyển chưa; có \code{nonReentrant} chưa;
+        ai được gọi; số dư theo từng sự kiện có tách bạch không; Admin có đường nào chạm tiền không (R-07).
+  \item Sửa lỗi phát hiện khi kiểm thử; mỗi lần sửa contract thì deploy lại, cập nhật \code{shared/}, báo
+        nhóm ngay.
+  \item Deploy \textbf{bản cuối} trước 11:00. Sau G3 không đổi contract nữa, trừ lỗi làm mất tiền.
+  \item Lưu kết quả \code{forge test} vào \code{docs/TEST_CASES.md}. Nếu còn thời gian: xác minh mã nguồn
+        trên explorer.
+  \item Buổi chiều: bảng tx hash kèm link explorer (deploy, \code{setOrganizer}, \code{approve},
+        \code{register}, \code{checkIn}, \code{finalize}, \code{claim}, một giao dịch bị từ chối); phần
+        contract trong README; slide 5 cùng Thịnh; cùng Thịnh tạo các sự kiện demo.
+\end{todolist}
+
+% =============================================================================
+\section{Kế hoạch của Phúc Thịnh --- backend, QR và tích hợp}
+% =============================================================================
+
+\textbf{Đầu ra:} backend FastAPI với đủ endpoint ở mục~\ref{sec:giaodien}; dịch vụ ký QR; database; ghép
+frontend với contract; deploy; quản lý repo và README.
+
+\textbf{Cần từ người khác:} ABI và địa chỉ contract (Như); URL frontend để cấu hình CORS (Trâm Anh).
+
+\textbf{Đã có trên repo đến 17/11:} khung thư mục, README, \code{.env.example}, \code{requirements.txt};
+chưa có code backend.
+
+\ngay{T4 18/11}{Chốt quyết định, khung backend, ký QR, đăng nhập}
+\begin{todolist}
+  \item Sáng: ghi \code{docs/DECISIONS.md} (gồm phân quyền Organizer); bật bảo vệ nhánh \code{main} (nếu
+        gói miễn phí không cho với repo Private thì giữ bằng thỏa thuận); duyệt PR frontend của Trâm Anh.
+  \item Cài Node.js LTS và Foundry.
+  \item \code{app/main.py} (có CORS), \code{GET /health}, \code{GET /events}, \code{GET /events/{id}} với dữ
+        liệu mẫu; một test \code{pytest}. Gửi mẫu JSON cho Trâm Anh.
+  \item \code{app/services/qr_signing.py}: dựng dữ liệu EIP-712 và ký bằng \code{eth-account}; khóa đọc từ
+        \code{backend/.env}, không in ra log. Test: địa chỉ khôi phục từ chữ ký đúng là ví ký.
+  \item Test chéo với Như trước 15:00 (so digest, rồi thử chữ ký thật).
+  \item \code{app/database.py}: bảng metadata sự kiện, nhật ký cấp chữ ký, phiên đăng nhập.
+  \item \code{GET /auth/challenge}, \code{POST /auth/verify}, \code{GET /config}; \code{GET /auth/me} trả vai
+        trò đọc từ contract khi có bản v0.
+  \item Khung \code{POST /checkin/issue} có kiểm tra đăng nhập.
+\end{todolist}
+\xongkhi{chữ ký do Python tạo được test Foundry của Như chấp nhận (mốc G1); trang \code{/docs} gọi được các
+endpoint trên.}
+
+\ngay{T5 19/11}{Đọc contract và ghép ba phần}
+\begin{todolist}
+  \item Dùng \code{web3.py} với ABI trong \code{shared/abi/} để đọc \code{eventCount}, \code{getEvent},
+        \code{ticketOf}, \code{isOrganizer}. Gộp với metadata cho \code{/events}, \code{/events/{id}},
+        \code{/events/{id}/stats}, \code{/checkin/status}.
+  \item \code{POST /events/metadata} và \code{POST /checkin/issue}: yêu cầu đăng nhập; người gọi phải đúng
+        là organizer của sự kiện trên contract (R-04). \code{/checkin/issue} thêm: ví attendee đang
+        \code{REGISTERED}; đang trong khung giờ; \code{deadline} tính theo thời gian của block.
+  \item CORS cho \code{localhost} và tên miền frontend; không dùng dấu \code{*}.
+  \item Deploy thử backend; gửi URL cho Trâm Anh; ngồi ghép cùng Trâm Anh: frontend \ra\ contract \ra\ API.
+  \item Thử check-in bằng ví trên điện thoại thật. Đây là rủi ro lớn nhất của buổi demo, phải biết kết quả
+        trong hôm nay.
+  \item Buổi tối: test phân quyền ở backend: ví chưa đăng nhập, ví chưa được duyệt, organizer của sự kiện
+        khác đều bị từ chối (E-12, E-23).
+\end{todolist}
+\xongkhi{đạt mốc G2.}
+
+\ngay{T6 20/11}{Sáng: kiểm thử toàn luồng. Chiều: README, công khai repo, tập demo}
+\begin{todolist}
+  \item Chủ trì chạy kịch bản mục~\ref{sec:kichban} với các ví demo; ghi kết quả và tx hash vào
+        \code{docs/TEST_CASES.md}.
+  \item Giới hạn tần suất cho \code{/checkin/issue}: nếu ví đó còn bằng chứng chưa hết hạn thì trả lại bằng
+        chứng cũ thay vì ký mới. Xử lý lỗi khi RPC chậm: báo lỗi rõ, không trả số liệu bịa.
+  \item Script nạp metadata cho các sự kiện demo, phòng khi database bị xóa lúc deploy lại. Deploy backend
+        bản ổn định trước 12:00.
+  \item Buổi chiều: README hoàn chỉnh (cách chạy, kiến trúc, địa chỉ contract, phân quyền và cách tự deploy
+        để làm Admin, giới hạn, test, link nộp bài).
+  \item Quét toàn bộ lịch sử commit tìm khóa bí mật. Sạch thì đổi repo sang \textbf{Public}.
+  \item Chuyển ba file \code{.docx} sang Markdown vào \code{docs/} nếu còn thời gian. Tập chạy demo ít nhất
+        hai lần.
+\end{todolist}
+
+\ngay{T7 21/11}{Quay video và nộp bài}
+\begin{todolist}
+  \item Cùng nhóm quay và dựng video; phụ trách phần demo trực tiếp của slide 6.
+  \item Mở từng link bằng cửa sổ ẩn danh, nộp bài, chụp màn hình xác nhận.
+\end{todolist}
+
+% =============================================================================
+\section{Việc chung: kiểm thử, demo và nộp bài}
+% =============================================================================
+
+\subsection{Kịch bản kiểm thử toàn luồng}\label{sec:kichban}
+
+Chuẩn bị ba ví trên Fuji, mỗi ví có test AVAX: ví Organizer (đã được duyệt), ví A (sẽ check-in), ví B (sẽ vắng mặt), ví C (chưa
+được duyệt làm organizer).
+Chạy kịch bản hai lần, mỗi lần một chế độ no-show. Dùng sự kiện có khung check-in khoảng 10 phút và TTL
+1--2 phút để không phải chờ lâu.
+
+\begin{longtable}{L{1.2cm}L{6.2cm}L{6.3cm}L{2.1cm}}
+\toprule
+\headrow \head{Mã} & \head{Thao tác} & \head{Kết quả mong đợi} & \head{Kiểm ở} \\
+\midrule
+\endhead
+E-01 & Organizer đã duyệt tạo sự kiện cọc 3 mUSDC & Sự kiện hiện ở Explore, trạng thái Open; có tx hash &
+  Fuji, giao diện \\
+E-02 & Ví A và ví B lấy mUSDC, \code{approve}, \code{register} & Mỗi ví giảm 3 mUSDC; số đăng ký là 2 &
+  Fuji, giao diện \\
+E-03 & Ví A đăng ký lần hai & Bị từ chối, không trừ thêm tiền & Foundry, giao diện \\
+E-04 & Đăng ký khi chưa \code{approve} hoặc thiếu token & Bị từ chối, giao diện báo rõ lý do &
+  Foundry, giao diện \\
+E-05 & Đăng ký khi hết chỗ hoặc quá hạn & Bị từ chối & Foundry \\
+E-06 & Organizer cấp QR cho ví A; ví A check-in & Ví A nhận lại 3 mUSDC; vé chuyển sang Đã check-in &
+  Fuji, giao diện \\
+E-07 & Ví A dùng lại QR đó & Bị từ chối, không hoàn lần hai & Foundry, Fuji \\
+E-08 & Ví B dùng QR của ví A & Bị từ chối & Foundry, Fuji \\
+E-09 & Chờ QR hết hạn rồi mới check-in & Bị từ chối; nhân viên cấp QR mới được & Foundry, Fuji \\
+E-10 & Check-in bằng chữ ký của một khóa khác & Bị từ chối & Foundry \\
+E-11 & Check-in trước hoặc sau khung giờ & Bị từ chối & Foundry \\
+E-12 & Người không phải organizer gọi \code{/checkin/issue} & Backend trả lỗi, không ký & pytest \\
+E-13 & Gọi \code{finalize} trước \code{checkInEnd} & Bị từ chối & Foundry \\
+E-14 & \code{finalize} ở chế độ \code{EVENT_FUND} & Ví quỹ nhận 3 mUSDC của ví B & Fuji, giao diện \\
+E-15 & \code{finalize} ở chế độ \code{ATTENDEE_SPLIT}; ví A \code{claim} & Ví A nhận thêm 3 mUSDC; claim
+  lần hai bị từ chối & Fuji, giao diện \\
+E-16 & Không ai check-in rồi \code{finalize} & Toàn bộ quỹ về ví quỹ, không lỗi chia cho 0 & Foundry \\
+E-17 & Organizer hủy sự kiện & Ví A và ví B đều tự hoàn được đủ cọc & Foundry \\
+E-18 & Ví đang ở sai mạng hoặc hết AVAX & Giao diện yêu cầu đổi mạng hoặc nạp AVAX, chưa gửi giao dịch &
+  Giao diện \\
+E-19 & Cộng tổng tiền ra và vào của một sự kiện & Tổng ra không vượt tổng vào & Foundry \\
+E-20 & Ví C (chưa duyệt) gọi \code{createEvent} hoặc mở trang \code{/organizer} & Contract từ chối; giao
+  diện không hiện menu Organizer & Foundry, giao diện \\
+E-21 & Ví không phải Admin gọi \code{setOrganizer} & Bị từ chối & Foundry \\
+E-22 & Admin thu hồi quyền của Organizer đang có sự kiện & Không tạo được sự kiện mới; sự kiện cũ vẫn
+  check-in, hoàn cọc, finalize được & Foundry \\
+E-23 & Organizer khác hủy sự kiện hoặc xin cấp QR cho sự kiện không phải của mình & Bị từ chối &
+  Foundry, pytest \\
+\bottomrule
+\end{longtable}
+
+\subsection{Video demo 2--3 phút}
+Tạo sẵn sự kiện và cho hai ví đăng ký \textbf{trước khi quay}, để video không phải chờ.
+
+\begin{tabularx}{\textwidth}{L{2.2cm}Y}
+\toprule
+\headrow \head{Thời điểm} & \head{Nội dung} \\
+\midrule
+0:00--0:20 & Vấn đề no-show và ý tưởng đặt cọc. Nói rõ đây là testnet, token thử nghiệm. \\
+0:20--0:45 & Organizer (ví đã được duyệt) tạo sự kiện: mức cọc, khung check-in, TTL của QR, quy tắc no-show. \\
+0:45--1:15 & Attendee kết nối ví, \code{approve}, \code{register}; mở tx hash trên explorer. \\
+1:15--1:50 & Tại cổng: nhân viên xác nhận, hiện QR; attendee check-in và nhận lại cọc. \\
+1:50--2:10 & Thử một QR đã dùng hoặc hết hạn: bị từ chối. \\
+2:10--2:40 & \code{finalize}; người đã đến \code{claim} phần của người vắng mặt. \\
+2:40--3:00 & Địa chỉ contract, link repo, lời kết. \\
+\bottomrule
+\end{tabularx}
+
+\subsection{Pitch deck}
+\begin{tabularx}{\textwidth}{L{1.2cm}YL{3.2cm}}
+\toprule
+\headrow \head{Slide} & \head{Ý chính} & \head{Người dẫn dắt} \\
+\midrule
+1 & Tên sản phẩm, tagline, đội thi & Trâm Anh \\
+2 & Vấn đề: no-show làm lãng phí chỗ, đồ ăn, chi phí & Trâm Anh \\
+3 & Giải pháp: cọc, QR, hoàn cọc, phân phối no-show & Trâm Anh \\
+4 & Luồng sản phẩm và ảnh giao diện & Trâm Anh \\
+5 & Kiến trúc: Fuji, smart contract, MockUSDC, QR EIP-712 & Như, Thịnh \\
+6 & Demo trực tiếp, tx hash, explorer & Thịnh, Như \\
+7 & Giá trị thực tế, điểm khác biệt & Cả nhóm \\
+8 & Giới hạn, lộ trình, pháp lý, kết luận & Cả nhóm \\
+\bottomrule
+\end{tabularx}
+
+Ba câu hỏi chắc chắn phải trả lời được. Dưới đây là ý gợi ý để cả nhóm chỉnh lại:
+
+\begin{enumerate}
+  \item \textbf{Vì sao cần blockchain?} Tiền cọc do code giữ, không do ban tổ chức giữ. Quy tắc hoàn cọc
+        công khai và không sửa được sau khi mở đăng ký. Ai cũng kiểm tra được từng giao dịch trên explorer.
+        Nên nói thật một giới hạn: ban tổ chức vẫn là người cấp chữ ký check-in, vì vậy chế độ chia cho
+        người tham dự được chọn sẵn để ban tổ chức không hưởng lợi từ việc từ chối check-in. Ai được mở
+        sự kiện do Admin duyệt, nhưng Admin không có hàm nào chạm vào tiền cọc hay sửa kết quả check-in.
+  \item \textbf{Vì sao Avalanche?} Giao dịch được xác nhận trong vài giây nên hợp với việc check-in tại
+        cổng; phí thấp; tương thích EVM nên dùng được Solidity, OpenZeppelin, Foundry; có testnet Fuji và
+        faucet để ai cũng thử được.
+  \item \textbf{Tiền cọc và lợi suất đến từ đâu?} Toàn bộ tiền là tiền cọc của người tham dự. Tiền của
+        người vắng mặt được chuyển cho quỹ hoặc chia cho người đã đến. Không có lợi suất; contract không
+        bao giờ trả ra nhiều hơn số đã nhận.
+\end{enumerate}
+
+\subsection{Checklist nộp bài}
+\begin{todolist}
+  \item Đọc lại yêu cầu nộp bài chính thức tại \url{https://team1vn.xyz/topic.html#3}, vì tài liệu của
+        nhóm có thể chưa ghi đủ.
+  \item Repo GitHub ở chế độ Public; lịch sử commit không có khóa bí mật.
+  \item Link website demo mở được.
+  \item Địa chỉ \code{CommitmentPool} và \code{MockUSDC} trên Fuji, kèm link explorer.
+  \item Danh sách tx hash: deploy, \code{approve}, \code{register}, \code{checkIn}, \code{finalize},
+        \code{claim}.
+  \item Link slide và link video đặt ở chế độ ai có link cũng xem được.
+  \item README: reviewer chạy lại được mà không cần hỏi nhóm.
+  \item Mở mọi link bằng cửa sổ ẩn danh trước khi bấm nộp. Nộp trước 18:00 ngày 21/11.
+\end{todolist}
+
+% =============================================================================
+\section{Rủi ro}
+% =============================================================================
+\begin{longtable}{L{4.3cm}L{7.6cm}L{3.9cm}}
+\toprule
+\headrow \head{Rủi ro} & \head{Cách xử lý} & \head{Ai theo dõi, khi nào} \\
+\midrule
+\endhead
+Chữ ký Python không khớp Solidity & So digest với một bộ dữ liệu mẫu trước khi viết phần còn lại. Lệch
+  thường do sai chuỗi kiểu, sai \code{chainId} hoặc sai địa chỉ contract. & Thịnh, Như; 15:00 18/11 \\
+Ví trên điện thoại không ký được \code{checkIn} & Thử sớm trên máy thật. Dự phòng: nút ``Lấy bằng chứng''
+  trong trình duyệt của ví; hoặc quay demo attendee trên laptop với ví dạng extension. & Thịnh, Trâm Anh;
+  19/11 \\
+Tên trường lệch nhau giữa ba phần & Chốt mục~\ref{sec:giaodien} sáng 18/11. Sau đó muốn đổi phải báo nhóm và
+  sửa \code{DECISIONS.md}. & Cả nhóm; sáng 18/11 \\
+Deploy lại contract làm đổi địa chỉ & Chỉ một nơi ghi địa chỉ: \code{shared/deployments/fuji.json}. Frontend
+  và backend đọc từ đó. Không deploy lại sau mốc G3. & Như; mỗi lần deploy \\
+Hết test AVAX, faucet giới hạn & Xin AVAX cho mọi ví demo ngay trong 18/11; có hai nguồn faucet trong tài liệu
+  phân công. & Như; 18/11 \\
+Dịch vụ miễn phí ``ngủ'' hoặc xóa database & Mở sẵn backend vài phút trước khi demo; có script nạp lại
+  metadata. & Thịnh; 20/11 \\
+Đồng hồ server lệch với blockchain & Backend dùng thời gian của block (mục~\ref{sec:eip712}). & Thịnh; 19/11 \\
+Lộ khóa bí mật & Khóa chỉ nằm trong \code{.env} đã bị gitignore. Lỡ đẩy lên thì coi như đã lộ: đổi ví
+  ngay, xóa commit là không đủ. & Thịnh; trước khi Public \\
+Một người bận đột xuất & Báo trong buổi cập nhật hằng ngày. Giao diện chung giúp người khác làm thay được;
+  áp dụng thứ tự cắt giảm. & Cả nhóm; hằng ngày \\
+Sa đà vào bonus & Bonus đã cắt từ 18/11 (mục~\ref{sec:catgiam}); không mở lại. & Cả nhóm; đến hết dự án \\
+Hiểu nhầm về pháp lý & README, giao diện và slide đều ghi rõ: testnet, token thử nghiệm, không phải dịch
+  vụ tài chính. & Trâm Anh; 20/11 \\
+Frontend chưa chạy được từ bản clone & Trâm Anh đẩy lại dự án qua git; Thịnh clone thử trên máy khác trước
+  khi gộp Pull Request. & Trâm Anh, Thịnh; trưa 18/11 \\
+Reviewer không tự tạo sự kiện được vì phân quyền & Có sẵn sự kiện demo; video quay phía organizer; README
+  hướng dẫn tự deploy để làm Admin (R-09). & Thịnh; 20/11 \\
+Mất ví Admin & Chỉ mất khả năng duyệt organizer mới; tiền cọc không bị ảnh hưởng (R-07). Ví Admin là ví
+  deploy, lưu bằng keystore. & Như; khi deploy \\
+\bottomrule
+\end{longtable}
+
+% =============================================================================
+\section{Cách làm việc chung}
+% =============================================================================
+
+\subsection{Git}
+\begin{itemize}
+  \item Không đẩy thẳng lên \code{main}. Mỗi việc một nhánh: \code{feat/...}, \code{fix/...},
+        \code{docs/...}; xong thì mở Pull Request.
+  \item Pull Request nhỏ, gộp sớm. Người đang online xem giúp. Nếu sau một giờ chưa ai xem và thay đổi chỉ
+        nằm trong thư mục của mình thì tự gộp.
+  \item Thay đổi trong \code{contracts/src/} hoặc \code{shared/} luôn phải báo nhóm, vì ảnh hưởng cả ba phần.
+  \item Tên commit: \code{feat(contracts): add register}, \code{fix(backend): ...}, \code{docs: ...}.
+  \item Không tải file lên bằng nút tải file của trang web GitHub: cách này dễ mất thư mục con và đẩy
+        thẳng vào \code{main} (đã xảy ra ngày 17/11). Dùng git hoặc GitHub Desktop.
+\end{itemize}
+
+\subsection{Cập nhật hằng ngày}
+Mỗi tối 21:00, họp 15 phút hoặc nhắn vào nhóm chat. Mỗi người trả lời ba câu: hôm nay xong gì; mai làm
+gì; đang kẹt ở đâu. Kẹt quá 30 phút thì hỏi ngay, không đợi đến tối.
+
+\subsection{Lịch bàn giao giữa các phần}
+\begin{tabularx}{\textwidth}{L{5.3cm}L{3.6cm}L{2.5cm}Y}
+\toprule
+\headrow \head{Bàn giao cái gì} & \head{Từ ai đến ai} & \head{Hạn} & \head{Đặt ở đâu} \\
+\midrule
+Tên trường và mẫu JSON & Thịnh \ra\ Trâm Anh & sáng 18/11 & \code{GET /events} \\
+Giao diện hàm (gồm phân quyền), kiểu EIP-712 & Như, Thịnh \ra\ nhóm & sáng 18/11 &
+  \code{docs/DECISIONS.md} \\
+Dự án frontend chạy được & Trâm Anh \ra\ nhóm & trưa 18/11 & Pull Request \\
+Địa chỉ công khai của ví ký check-in & Thịnh \ra\ Như, Trâm Anh & 18/11 & \code{GET /config} \\
+Địa chỉ các ví organizer demo & cả nhóm \ra\ Như & tối 18/11 & nhóm chat (chỉ địa chỉ \code{0x...}) \\
+ABI và địa chỉ bản v0 & Như \ra\ Trâm Anh, Thịnh & tối 18/11 & \code{shared/} \\
+ABI và địa chỉ bản v1 đủ hàm & Như \ra\ Trâm Anh, Thịnh & 12:00 19/11 & \code{shared/} \\
+URL backend & Thịnh \ra\ Trâm Anh & 19/11 & nhóm chat, README \\
+URL frontend & Trâm Anh \ra\ nhóm & 12:00 20/11 & nhóm chat, README \\
+Địa chỉ contract cuối và tx hash & Như \ra\ nhóm & 11:00 20/11 & \code{shared/}, \code{docs/TEST_CASES.md} \\
+Ảnh chụp màn hình & Trâm Anh \ra\ nhóm & chiều 20/11 & thư mục slide \\
+\bottomrule
+\end{tabularx}
+
+\subsection{Quy tắc bảo mật}
+\begin{itemize}
+  \item Không commit, không in ra, không dán vào chat hay công cụ AI: private key, seed phrase, file
+        \code{.env} thật.
+  \item Khóa ký check-in chỉ nằm trong \code{backend/.env}. Không đưa vào frontend, log hay repo.
+  \item Biến \code{VITE_*} của frontend là công khai: ai mở trang web cũng đọc được.
+  \item Khóa deploy contract lưu bằng \code{cast wallet import} (file mã hóa), hoặc deploy bằng Remix qua ví.
+  \item \code{/checkin/issue} không bao giờ mở công khai.
+  \item Chỉ dùng ví tạo riêng cho hackathon, không dùng ví có tiền thật.
+\end{itemize}
+
+% =============================================================================
+\section{Checklist nghiệm thu cuối cùng}
+% =============================================================================
+Lấy từ mục 7 của tài liệu phân công và mục 5 của Project Guide.
+
+\begin{todolist}
+  \item GitHub có README, \code{.gitignore}, \code{.env.example}; không có khóa bí mật.
+  \item 4 màn hình frontend dùng dữ liệu thật, hoặc dữ liệu mẫu được dán nhãn.
+  \item Hai ví thử nghiệm đặt cọc: một ví check-in và được hoàn cọc, một ví vắng mặt.
+  \item Một QR hợp lệ chỉ hoàn cọc đúng một lần.
+  \item Check-in sai ví, trùng nonce, hết hạn, ngoài khung giờ đều bị từ chối.
+  \item Organizer tự chọn được thời hạn QR và khung giờ check-in.
+  \item Chỉ ví được duyệt mới tạo được sự kiện; organizer không quản lý được sự kiện của người khác.
+  \item \code{finalize} và \code{claim} phân phối đúng số tiền, không rút được vượt quỹ.
+  \item Người dùng thấy rõ số cọc, trạng thái, phí gas và link explorer.
+  \item Có địa chỉ contract, tx hash trên explorer, và unit test qua hết.
+  \item Demo không phụ thuộc thao tác thủ công bí mật; reviewer chạy theo README được.
+  \item Pitch trả lời được ba câu hỏi; có video 2--3 phút; mọi link nộp bài hoạt động.
+\end{todolist}
+
+% =============================================================================
+\appendix
+\section{Giải thích nhanh các thuật ngữ}
+% =============================================================================
+\begin{longtable}{L{3.5cm}L{12.4cm}}
+\toprule
+\headrow \head{Thuật ngữ} & \head{Nghĩa trong dự án này} \\
+\midrule
+\endhead
+Testnet (Fuji) & Mạng thử nghiệm của Avalanche. Tiền trên đó không có giá trị thật. \\
+Ví (wallet) & Ứng dụng giữ khóa bí mật và ký giao dịch thay người dùng. Nhóm dùng Core Wallet. \\
+Gas, test AVAX & Phí cho mỗi giao dịch, trả bằng AVAX. Trên Fuji, AVAX xin miễn phí từ faucet. \\
+Transaction hash & Mã định danh của một giao dịch. Dán vào explorer để xem giao dịch thành công hay thất bại. \\
+Smart contract & Chương trình chạy trên blockchain. Ở đây nó giữ tiền cọc và quyết định ai được hoàn. \\
+ERC-20, decimals & Chuẩn token. mUSDC có 6 chữ số thập phân nên 1 mUSDC được lưu là số \code{1000000}. \\
+approve, allowance & Trước khi contract lấy được token của mình, mình phải cho phép nó lấy tối đa bao
+  nhiêu. Vì vậy đăng ký cần hai giao dịch: \code{approve} rồi \code{register}. \\
+ABI & Bản mô tả các hàm của contract ở dạng JSON. Frontend và backend cần nó để gọi contract. \\
+Event log & Nhật ký contract phát ra khi có việc xảy ra, ai cũng đọc được trên explorer. \\
+View function & Hàm chỉ đọc dữ liệu của contract; gọi không mất phí. \\
+EIP-712 & Chuẩn ký một dữ liệu có cấu trúc. Chữ ký gắn với đúng mạng và đúng contract, nên không mang
+  sang nơi khác dùng được. \\
+Nonce & Số chỉ dùng một lần, để một chữ ký không thể dùng lại. \\
+Deadline, TTL & Thời điểm chữ ký hết hạn; TTL là khoảng thời gian một QR còn dùng được kể từ lúc cấp. \\
+Khung giờ check-in & Khoảng thời gian sự kiện cho phép điểm danh. Khác với TTL của từng QR. \\
+Admin, Organizer được duyệt & Admin là ví deploy contract, có quyền duyệt hoặc thu hồi ví organizer.
+  Chỉ ví có trong danh sách duyệt (\code{isOrganizer}) mới tạo được sự kiện. \\
+Revert & Contract từ chối giao dịch; mọi thay đổi bị hủy và tiền không di chuyển. \\
+finalize, claim & Chốt sự kiện sau giờ check-in; rồi người đã đến tự nhận phần chia của người vắng mặt. \\
+\bottomrule
+\end{longtable}
+
+% =============================================================================
+\section{Lệnh thường dùng}
+% =============================================================================
+\begin{Verbatim}
+# --- Contract (trong thư mục contracts/) ---
+forge build
+forge test -vv
+forge script script/Deploy.s.sol --rpc-url fuji --account fuji-deployer --broadcast
+
+# --- Backend (trong thư mục backend/) ---
+source .venv/bin/activate            # Windows: .venv\Scripts\Activate.ps1
+pip install -r requirements-dev.txt
+uvicorn app.main:app --reload        # Swagger UI: http://127.0.0.1:8000/docs
+pytest
+
+# --- Frontend (trong thư mục frontend/) ---
+npm install
+npm run dev                          # mặc định http://localhost:5173
+\end{Verbatim}
+
+Tên file \code{script/Deploy.s.sol} là tên dự kiến; Như đặt tên thật khi viết script deploy. Cờ của
+\code{forge} thay đổi theo phiên bản, nên nếu lệnh báo lỗi thì xem \code{forge script --help}.
+
+\end{document}

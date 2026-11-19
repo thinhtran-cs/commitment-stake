@@ -167,3 +167,12 @@ contracts/broadcast/**/dry-run/
 # OS / editor
 .DS_Store
 .idea/
+
+# LaTeX (file trung gian khi biên dịch docs/plan/*.tex)
+*.aux
+*.fdb_latexmk
+*.fls
+*.out
+*.toc
+*.synctex.gz
+docs/plan/*.log

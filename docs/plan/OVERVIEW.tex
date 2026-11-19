@@ -1,0 +1,892 @@
+% =============================================================================
+%  Commitment Stake -- Tổng quan dự án và kiến thức nền (UniHack 2026, Topic #03)
+%  Biên dịch:  pdflatex OVERVIEW.tex   (chạy 2 lần để có mục lục)
+%  Cũng chạy được với xelatex / lualatex. Trên Overleaf: để mặc định pdfLaTeX.
+% =============================================================================
+\documentclass[11pt,a4paper]{article}
+
+% ---------- Tiếng Việt (tự chọn theo trình biên dịch) ----------
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{vietnam}
+  \usepackage{lmodern}
+\else
+  \usepackage{fontspec}
+  \renewcommand{\contentsname}{Mục lục}
+  \renewcommand{\tablename}{Bảng}
+  \renewcommand{\figurename}{Hình}
+\fi
+\renewcommand{\familydefault}{\sfdefault}
+
+% ---------- Gói dùng chung ----------
+\usepackage[a4paper,margin=2cm,headheight=14pt]{geometry}
+\usepackage{parskip}
+\setlength{\emergencystretch}{3em}
+\usepackage{xcolor}
+\usepackage{colortbl}
+\usepackage{array,tabularx,longtable,booktabs}
+\usepackage{enumitem}
+\usepackage{amsmath,amssymb}
+\usepackage{fancyvrb}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,fit}
+\usepackage[skins,breakable]{tcolorbox}
+\usepackage[unicode,colorlinks=true,linkcolor=navy,urlcolor=emerald]{hyperref}
+
+% ---------- Màu ----------
+\definecolor{navy}{HTML}{1F3A5F}
+\definecolor{emerald}{HTML}{0B7A55}
+\definecolor{amber}{HTML}{9A6200}
+\definecolor{brick}{HTML}{B03030}
+\definecolor{soft}{HTML}{F3F5F8}
+
+% ---------- Tiêu đề mục ----------
+\titleformat{\section}{\Large\bfseries\color{navy}}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\large\bfseries\color{navy}}{\thesubsection.}{0.5em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries\color{navy}}{\thesubsubsection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{16pt}{6pt}
+\titlespacing*{\subsection}{0pt}{12pt}{4pt}
+
+% ---------- Đầu / chân trang ----------
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{navy}Commitment Stake --- Tổng quan và kiến thức nền}
+\fancyhead[R]{\small\color{navy}UniHack 2026}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% ---------- Bảng ----------
+\renewcommand{\arraystretch}{1.3}
+\setlength{\tabcolsep}{4pt}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\head}[1]{\textbf{\color{navy}#1}}
+\newcommand{\headrow}{\rowcolor{soft}}
+
+% ---------- Lệnh tiện dụng ----------
+% \code{...}: chỉ dùng cho chữ KHÔNG dấu (tên hàm, tên biến, đường dẫn, lệnh).
+\ifPDFTeX
+  \newcommand{\code}[1]{{\ttfamily\pdfnoligatures\font\detokenize{#1}}}
+\else
+  \newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\fi
+\newcommand{\ra}{\ensuremath{\rightarrow}}
+\newcommand{\term}[1]{\textbf{\color{navy}#1}}
+
+\setlist[itemize]{leftmargin=1.5em,itemsep=1.5pt,topsep=3pt,parsep=0pt}
+\setlist[enumerate]{leftmargin=1.9em,itemsep=1.5pt,topsep=3pt,parsep=0pt}
+
+% Các loại hộp
+\newtcolorbox{hopchinh}[1]{enhanced,breakable,colback=soft,colframe=navy,
+  fonttitle=\bfseries,title={#1},boxrule=0.6pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt}
+\newtcolorbox{hopcanhbao}[1]{enhanced,breakable,colback=brick!5,colframe=brick,
+  fonttitle=\bfseries,title={#1},boxrule=0.6pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt}
+% Hộp "ví von" để giải thích bằng hình ảnh đời thường
+\newtcolorbox{vivon}{enhanced,colback=emerald!6,colframe=emerald,boxrule=0pt,leftrule=3pt,
+  arc=0pt,left=6pt,right=6pt,top=3pt,bottom=3pt,before skip=5pt,after skip=8pt}
+\newcommand{\vidu}[1]{\begin{vivon}\textbf{\color{emerald}Hình dung:} #1\end{vivon}}
+
+% Khối mã nguồn
+\fvset{fontsize=\footnotesize,frame=single,rulecolor=\color{navy!35},framesep=5pt,
+  xleftmargin=2pt,xrightmargin=2pt}
+
+\begin{document}
+
+% =============================================================================
+%  TRANG ĐẦU
+% =============================================================================
+\begin{center}
+  {\Huge\bfseries\color{navy} COMMITMENT STAKE}\\[6pt]
+  {\Large\bfseries Tổng quan dự án và kiến thức nền cần nắm}\\[4pt]
+  {\large UniHack 2026 \ $\cdot$\ Topic \#03 \ $\cdot$\ Avalanche Fuji Testnet}\\[8pt]
+  {\small Soạn ngày 18/11/2026 \quad|\quad Dành cho người chưa có nền tảng backend hay blockchain}
+\end{center}
+\vspace{2pt}
+
+\begin{hopchinh}{Tài liệu này để làm gì}
+\begin{itemize}
+  \item Giải thích \textbf{dự án làm gì} bằng lời thường, không cần biết code.
+  \item Gom \textbf{các kiến thức và thuật ngữ} về web, backend, blockchain mà cả nhóm sẽ gặp, mỗi thứ kèm
+        một ví von đời thường.
+  \item Vẽ \textbf{bức tranh tổng thể}: dự án có những khối nào, ai làm khối nào, và các khối nói chuyện
+        với nhau ra sao.
+  \item Mô tả \textbf{pipeline thực hiện}: làm cái gì trước, cái gì sau, phần nào chờ phần nào.
+\end{itemize}
+Tài liệu này \textbf{không} thay thế \code{PLAN.tex}. Kế hoạch theo ngày, các quyết định và việc của từng
+người nằm trong \code{PLAN.tex}; ở đây chỉ giải thích để đọc kế hoạch cho hiểu.
+\end{hopchinh}
+
+\begin{hopcanhbao}{Đọc theo thứ tự nào}
+Mục 1--2 cả nhóm nên đọc. Mục 3 (web và backend) và mục 4 (blockchain) đọc kỹ phần mình phụ trách, lướt phần
+còn lại. Mục 6--7 là phần quan trọng nhất để hiểu ba người ghép việc với nhau thế nào. Mục 8 là lộ trình học
+nhanh cho người làm backend. Gặp từ lạ thì tra bảng thuật ngữ ở cuối.
+\end{hopcanhbao}
+
+\tableofcontents
+\newpage
+
+% =============================================================================
+\section{Dự án làm gì --- kể bằng một câu chuyện}
+% =============================================================================
+
+\subsection{Vấn đề}
+Câu lạc bộ mở một workshop miễn phí, 50 chỗ. 50 người đăng ký, nhưng hôm đó chỉ 30 người đến. Ban tổ chức
+đã đặt đồ ăn, thuê phòng cho 50 người; 20 chỗ bỏ trống mà những người thật sự muốn đi thì đã bị báo hết chỗ.
+Hiện tượng này gọi là \term{no-show}.
+
+\subsection{Cách Commitment Stake giải quyết}
+Muốn giữ chỗ thì phải \textbf{đặt cọc} một khoản nhỏ, ví dụ 3 đồng. Đến dự thì được trả lại; không đến thì
+mất. Người đăng ký sẽ cân nhắc hơn, và nếu vắng thì tiền cọc bù lại phần nào thiệt hại.
+
+Theo chân bạn An:
+\begin{enumerate}
+  \item Câu lạc bộ (\term{Organizer}) tạo sự kiện trên website: tên, giờ, 50 chỗ, cọc 3 mUSDC, giờ điểm
+        danh 8:00--9:30, mỗi mã QR điểm danh dùng được 10 phút, tiền của người vắng mặt sẽ chia cho người
+        có mặt.
+  \item An (\term{Attendee}) mở website, kết nối ví, bấm Đăng ký. 3 mUSDC rời ví An và nằm trong
+        \term{smart contract} --- một ``két sắt tự động'' trên blockchain.
+  \item Sáng hôm đó An đến cổng. Nhân viên kiểm tra đúng là An đang đứng đó, rồi bấm nút cấp cho An một
+        \term{mã QR có chữ ký số}. An quét mã, bấm Check-in trên điện thoại. Két sắt kiểm tra chữ ký là thật
+        và trả ngay 3 mUSDC về ví An.
+  \item Bình cũng đăng ký nhưng không đến. Sau 9:30, sự kiện được \term{chốt} (\code{finalize}). 3 mUSDC
+        của Bình được chia cho những người đã đến; An tự bấm \term{Claim} để nhận phần của mình.
+  \item Nếu câu lạc bộ hủy sự kiện, mọi người được trả đủ tiền cọc.
+\end{enumerate}
+
+\subsection{Mấy điều cố định}
+\begin{itemize}
+  \item Chỉ chạy trên \term{mạng thử nghiệm} Avalanche Fuji. Token cọc là \term{mUSDC} (Mock USDC) do nhóm
+        tự tạo, \textbf{không có giá trị tiền thật}. Đây là bản demo cho cuộc thi, không phải sản phẩm tài
+        chính.
+  \item Không phải ai cũng tạo được sự kiện: chỉ ví được \term{Admin} duyệt mới làm Organizer (nhóm chốt
+        ngày 18/11).
+  \item Tiền chỉ do smart contract giữ và trả. Website và máy chủ của nhóm không bao giờ cầm tiền của ai.
+\end{itemize}
+
+\subsection{Vì sao phải dùng blockchain?}
+Có thể làm website đặt cọc bình thường, tiền chuyển vào tài khoản ngân hàng của ban tổ chức. Nhưng khi đó
+người tham dự phải \textbf{tin} ban tổ chức sẽ trả lại tiền. Với smart contract:
+\begin{itemize}
+  \item Tiền nằm trong một chương trình mà \textbf{không ai}, kể cả nhóm làm dự án, rút ra tùy ý được.
+  \item Luật hoàn tiền được viết thành code và công khai, không sửa được sau khi đã có người đặt cọc.
+  \item Mọi giao dịch đặt cọc, hoàn tiền, chia tiền ai cũng tra được trên trang \term{explorer}.
+\end{itemize}
+
+\newpage
+% =============================================================================
+\section{Bức tranh tổng thể}
+% =============================================================================
+
+\subsection{Năm khối của hệ thống}
+\begin{center}
+\begin{tikzpicture}[
+  node distance=1.1cm and 1.2cm,
+  hop/.style={draw=navy,rounded corners=2pt,fill=soft,align=center,minimum height=1.25cm,
+              text width=3.6cm,font=\small},
+  mui/.style={-{Latex[length=2mm]},navy,thick},
+  nhan/.style={font=\scriptsize,fill=white,inner sep=1pt}]
+  \node[hop] (vi) {\textbf{Ví (Core Wallet)}\\{\scriptsize trên máy người dùng\\giữ khóa, ký giao dịch}};
+  \node[hop,right=of vi] (fe) {\textbf{Frontend}\\{\scriptsize website React\\(Trâm Anh)}};
+  \node[hop,right=of fe] (be) {\textbf{Backend}\\{\scriptsize máy chủ FastAPI\\(Thịnh)}};
+  \node[hop,below=1.0cm of be,text width=2.6cm,minimum height=0.9cm] (db) {\textbf{SQLite}\\{\scriptsize mô tả sự kiện}};
+  \node[hop,below=2.6cm of fe,text width=6.4cm] (sc)
+        {\textbf{Smart contract trên Fuji}\\{\scriptsize CommitmentPool + MockUSDC (Như)\\két sắt giữ tiền cọc --- nguồn sự thật}};
+  \draw[mui,{Latex[length=2mm]}-{Latex[length=2mm]}] (vi) -- node[nhan,above=2pt]{nhờ ký} (fe);
+  \draw[mui,{Latex[length=2mm]}-{Latex[length=2mm]}] (fe) -- node[nhan,above=2pt]{HTTP / JSON} (be);
+  \draw[mui] (be) -- (db);
+  \draw[mui] (vi) |- node[nhan,pos=0.25,left=2pt]{gửi giao dịch} (sc.west);
+  \draw[mui] (fe) -- node[nhan,right=2pt]{đọc dữ liệu} (sc);
+  \draw[mui] (be.south west) ++(0.3,0) |- node[nhan,pos=0.22,left=2pt]{chỉ đọc} (sc.east);
+\end{tikzpicture}
+\end{center}
+
+\begin{longtable}{L{2.8cm}L{6.4cm}L{6.6cm}}
+\toprule
+\headrow \head{Khối} & \head{Là gì} & \head{Ví von} \\
+\midrule
+\endhead
+Ví & Ứng dụng trên điện thoại hoặc trình duyệt, giữ \term{khóa bí mật} của người dùng và ký giao dịch. &
+  Con dấu và chìa khóa két riêng của mỗi người. Chỉ chủ ví bấm ``đồng ý'' thì giao dịch mới được gửi. \\
+Frontend & Trang web người dùng nhìn thấy và bấm vào. &
+  Quầy giao dịch: đẹp, dễ dùng, nhưng không tự quyết định được gì về tiền. \\
+Backend & Chương trình chạy trên máy chủ, trả dữ liệu cho frontend, lưu thông tin phụ, và ký ``giấy xác
+  nhận có mặt''. & Văn phòng hành chính phía sau quầy: lưu hồ sơ, đóng dấu giấy tờ. \\
+Database (SQLite) & Nơi backend lưu dữ liệu không cần đưa lên blockchain: mô tả, địa điểm, ảnh, nhật ký. &
+  Tủ hồ sơ của văn phòng. \\
+Smart contract & Chương trình chạy trên blockchain, giữ tiền cọc và tự trả theo luật đã viết. &
+  Két sắt tự động có luật in trên cửa; không ai mở tay được. \\
+\bottomrule
+\end{longtable}
+
+\subsection{Ai làm khối nào}
+\begin{tabularx}{\textwidth}{L{2.4cm}L{3.6cm}Y}
+\toprule
+\headrow \head{Người} & \head{Thư mục} & \head{Làm ra cái gì} \\
+\midrule
+Trâm Anh & \code{frontend/}, \code{docs/} & Thiết kế giao diện (Figma), website React; tài liệu luồng người
+  dùng và quy tắc nghiệp vụ. \\
+Huỳnh Như & \code{contracts/} & Hai smart contract (MockUSDC, CommitmentPool), bộ test, deploy lên Fuji,
+  xuất ABI và địa chỉ. \\
+Phúc Thịnh & \code{backend/}, \code{shared/} & Máy chủ API, dịch vụ ký QR, database; ghép ba phần; deploy;
+  quản lý repo. \\
+\bottomrule
+\end{tabularx}
+
+\subsection{Thứ gì nằm ở đâu: on-chain và off-chain}
+\term{On-chain} là dữ liệu lưu trên blockchain: ai cũng đọc được, không sửa lén được, nhưng ghi thì tốn phí.
+\term{Off-chain} là dữ liệu lưu ở máy chủ của nhóm: rẻ, nhanh, nhưng người dùng phải tin nhóm.
+
+\begin{tabularx}{\textwidth}{YY}
+\toprule
+\headrow \head{On-chain (smart contract)} & \head{Off-chain (backend + SQLite)} \\
+\midrule
+Tiền cọc, ai đã đăng ký, ai đã check-in, đã hoàn tiền chưa & Tên, mô tả, địa điểm, ảnh banner của sự kiện \\
+Mức cọc, sức chứa, giờ check-in, thời hạn QR, chế độ no-show & Nhật ký ai đã cấp QR cho ai, lúc nào \\
+Danh sách ví được duyệt làm Organizer & Phiên đăng nhập của organizer \\
+\bottomrule
+\end{tabularx}
+
+Nguyên tắc: \textbf{cái gì liên quan đến tiền và quyền thì để on-chain}; cái gì chỉ để hiển thị thì để
+off-chain. Khi hai bên mâu thuẫn, on-chain luôn đúng.
+
+% =============================================================================
+\section{Kiến thức nền về web và backend}
+% =============================================================================
+
+Phần này dành cho người chưa từng làm backend. Đọc xong, cậu sẽ hiểu frontend và backend nói chuyện với
+nhau thế nào, và một backend FastAPI trông ra sao.
+
+\subsection{Client và server}
+\begin{itemize}
+  \item \term{Client} (máy khách) là bên \emph{hỏi}: trình duyệt đang mở website của Trâm Anh.
+  \item \term{Server} (máy chủ) là bên \emph{trả lời}: chương trình backend của Thịnh, chạy liên tục và chờ
+        câu hỏi.
+  \item Hai bên nói chuyện qua mạng bằng giao thức \term{HTTP}. Mỗi lần nói chuyện gồm một
+        \term{request} (yêu cầu) và một \term{response} (phản hồi).
+\end{itemize}
+\vidu{Frontend là khách gọi món, backend là nhà bếp. Khách không vào bếp; khách đưa phiếu gọi món
+(request), bếp trả món (response).}
+
+\subsection{Một request HTTP gồm những gì}
+\begin{tabularx}{\textwidth}{L{3cm}L{5.6cm}Y}
+\toprule
+\headrow \head{Thành phần} & \head{Ý nghĩa} & \head{Ví dụ trong dự án} \\
+\midrule
+\term{Method} & Loại hành động. \code{GET} là xin dữ liệu; \code{POST} là gửi dữ liệu lên để tạo hoặc xử lý. &
+  \code{GET} để lấy danh sách sự kiện; \code{POST} để xin cấp QR. \\
+\term{URL / path} & Địa chỉ của ``món'' cần lấy. & \code{http://127.0.0.1:8000/events/1} \\
+\term{Header} & Thông tin kèm theo, ví dụ token đăng nhập. & \code{Authorization: Bearer <token>} \\
+\term{Body} & Dữ liệu gửi lên (thường chỉ có ở \code{POST}), viết bằng JSON. &
+  \code{{"eventId": 1, "attendee": "0xAbc..."}} \\
+\term{Status code} & Con số backend trả về để báo kết quả. &
+  \code{200} thành công; \code{400} gửi sai dữ liệu; \code{401} chưa đăng nhập; \code{403} không có quyền;
+  \code{404} không tìm thấy; \code{500} lỗi phía server. \\
+\bottomrule
+\end{tabularx}
+
+\subsection{JSON}
+\term{JSON} là cách viết dữ liệu thành chữ để hai chương trình gửi cho nhau. Nó giống \code{dict} trong
+Python:
+\begin{Verbatim}
+{ "eventId": 1, "title": "AI Workshop", "depositAmount": "3.00", "capacity": 50, "status": "OPEN" }
+\end{Verbatim}
+
+\subsection{API, REST và endpoint}
+\begin{itemize}
+  \item \term{API} là ``thực đơn'' backend công bố: gọi địa chỉ nào, gửi gì, nhận lại gì.
+  \item \term{Endpoint} là một món trong thực đơn, tức một cặp method + path, ví dụ \code{GET /events}.
+  \item \term{REST} là kiểu đặt tên endpoint quen thuộc: path là ``danh từ'' (\code{/events},
+        \code{/events/1}), method là ``động từ'' (\code{GET}, \code{POST}).
+\end{itemize}
+Ví dụ một lần hỏi--đáp:
+\begin{Verbatim}
+Request :  GET /events/1
+Response:  200 OK
+           { "eventId": 1, "title": "AI Workshop", "depositAmount": "3.00", ... }
+\end{Verbatim}
+Danh sách endpoint của dự án nằm ở mục 4.4 của \code{PLAN.tex}. Điều quan trọng: \textbf{frontend và
+backend phải thống nhất API trước}, sau đó mỗi bên làm riêng mà vẫn khớp.
+
+\subsection{FastAPI, Uvicorn, Pydantic và Swagger}
+\begin{tabularx}{\textwidth}{L{2.6cm}Y}
+\toprule
+\headrow \head{Công cụ} & \head{Vai trò} \\
+\midrule
+\term{FastAPI} & Thư viện Python để viết backend: mỗi endpoint là một hàm Python. \\
+\term{Uvicorn} & Chương trình ``chạy'' FastAPI: mở cổng 8000 và chờ request. \\
+\term{Pydantic} & Khai báo hình dạng dữ liệu (trường nào, kiểu gì). FastAPI dùng nó để tự kiểm tra dữ liệu
+  gửi lên và tự báo lỗi \code{422} nếu sai. \\
+\term{Swagger UI} & Trang web FastAPI tự sinh tại \code{/docs}: liệt kê mọi endpoint và cho bấm gọi thử ngay
+  trên trình duyệt. Đây là cách test backend khi frontend chưa xong. \\
+\bottomrule
+\end{tabularx}
+
+Một backend nhỏ nhất (\code{backend/app/main.py}):
+\begin{Verbatim}
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
+
+app = FastAPI()
+
+class EventOut(BaseModel):          # hình dạng dữ liệu trả về
+    eventId: int
+    title: str
+    depositAmount: str
+
+EVENTS = [EventOut(eventId=1, title="AI Workshop", depositAmount="3.00")]   # dữ liệu mẫu
+
+@app.get("/health")                 # khi có request GET /health ...
+def health():
+    return {"status": "ok"}         # ... trả về JSON này
+
+@app.get("/events/{event_id}")
+def get_event(event_id: int):       # FastAPI tự đổi "1" trong URL thành số 1
+    for e in EVENTS:
+        if e.eventId == event_id:
+            return e
+    raise HTTPException(status_code=404, detail="Event not found")   # trả lỗi 404
+\end{Verbatim}
+Chạy bằng \code{uvicorn app.main:app --reload} rồi mở \code{http://127.0.0.1:8000/docs}.
+\code{--reload} nghĩa là sửa code xong server tự khởi động lại.
+
+\subsection{Database, bảng và ORM}
+\begin{itemize}
+  \item \term{Database} là nơi lưu dữ liệu lâu dài; tắt server mở lại vẫn còn.
+  \item \term{SQLite} là database nằm gọn trong một file (\code{commitment_stake.db}), không cần cài máy chủ
+        riêng. Đủ cho hackathon.
+  \item Dữ liệu chia thành \term{bảng} (như sheet Excel): mỗi dòng là một bản ghi, mỗi cột là một trường.
+  \item \term{ORM} (ở đây là \term{SQLModel}) cho phép làm việc với bảng bằng class Python thay vì viết câu
+        lệnh SQL. Một class = một bảng.
+\end{itemize}
+
+\subsection{Xác thực và phân quyền}
+Hai khái niệm hay bị nhầm:
+\begin{itemize}
+  \item \term{Xác thực} (authentication): ``bạn là ai?''. Ở dự án này không có mật khẩu; người dùng chứng
+        minh mình là chủ ví bằng cách \textbf{ký một chuỗi ngẫu nhiên} do backend đưa (gọi là
+        \term{challenge}). Ký được thì chắc chắn giữ khóa của ví đó.
+  \item \term{Phân quyền} (authorization): ``bạn được làm gì?''. Biết là ví A rồi, backend đọc contract
+        xem ví A có phải organizer của sự kiện đó không, rồi mới cho cấp QR.
+\end{itemize}
+Sau khi xác thực, backend trả một \term{token} (chuỗi có hạn dùng). Các request sau gửi kèm token trong
+header để khỏi ký lại mỗi lần.
+
+\vidu{Xác thực là xuất trình căn cước ở cổng. Phân quyền là bảo vệ tra danh sách xem người có căn cước đó
+được vào phòng nào.}
+
+\subsection{Mấy thứ hay gặp khi chạy backend}
+\begin{longtable}{L{3.2cm}L{12.6cm}}
+\toprule
+\headrow \head{Thuật ngữ} & \head{Giải thích} \\
+\midrule
+\endhead
+\term{localhost}, cổng (port) & \code{127.0.0.1} hay \code{localhost} là ``chính máy này''. Cổng là số phòng:
+  backend ở cổng 8000, frontend ở cổng 5173. \\
+\term{CORS} & Trình duyệt mặc định chặn website ở địa chỉ này gọi API ở địa chỉ khác. Backend phải khai báo
+  ``cho phép \code{http://localhost:5173} gọi tôi''. Quên bước này thì frontend báo lỗi CORS dù backend chạy
+  tốt. \\
+\term{Biến môi trường}, \code{.env} & Cấu hình và bí mật (địa chỉ RPC, khóa ký) để trong file \code{.env},
+  không viết thẳng vào code và \textbf{không bao giờ đưa lên GitHub}. \code{.env.example} là bản mẫu để trống
+  giá trị, được đưa lên. \\
+\term{venv}, \code{pip} & \code{.venv} là ``hộp riêng'' chứa thư viện Python cho dự án này, để không lẫn với
+  dự án khác. \code{pip install -r requirements.txt} cài đúng các thư viện và phiên bản đã ghim. \\
+\term{pytest} & Công cụ chạy test tự động: viết hàm kiểm tra ``gọi \code{/health} phải trả \code{200}'', rồi
+  chạy \code{pytest} để biết code còn đúng không. \\
+\term{Deploy} & Đưa chương trình lên một máy chủ trên Internet để người khác truy cập được, thay vì chỉ chạy
+  trên máy mình. \\
+\term{Rate limit} & Giới hạn số lần gọi một endpoint trong một khoảng thời gian, chống bấm liên tục hoặc phá. \\
+\term{Log}, nhật ký & Ghi lại chuyện đã xảy ra để tra cứu khi lỗi. Không bao giờ ghi khóa bí mật vào log. \\
+\bottomrule
+\end{longtable}
+
+% =============================================================================
+\section{Kiến thức nền về blockchain}
+% =============================================================================
+
+\subsection{Blockchain và mạng thử nghiệm}
+\begin{itemize}
+  \item \term{Blockchain} là một cuốn sổ cái chung, có hàng nghìn bản sao trên nhiều máy. Muốn ghi thêm thì
+        phải gửi \term{giao dịch}; đã ghi thì không xóa, không sửa được. Ai cũng đọc được.
+  \item Các giao dịch được gom thành từng \term{block}, mỗi block có thời gian riêng (\term{block time}).
+        Contract dùng thời gian này, không dùng đồng hồ máy tính của ai.
+  \item \term{Avalanche} là một blockchain. \term{C-Chain} là phần của Avalanche chạy được smart contract.
+  \item \term{Fuji} là \term{testnet} (mạng thử nghiệm) của Avalanche: giống hệt mạng thật nhưng tiền trên
+        đó không có giá trị. Mạng thật gọi là \term{mainnet}. Dự án chỉ dùng Fuji (chainId \code{43113}).
+\end{itemize}
+
+\subsection{Ví, khóa và địa chỉ}
+\begin{itemize}
+  \item \term{Khóa bí mật} (private key) là một con số rất lớn, chỉ chủ ví biết. Ai có khóa này là toàn quyền
+        với ví. \term{Seed phrase} (12--24 từ) là cách viết khác để khôi phục khóa.
+  \item \term{Địa chỉ} (address) như \code{0x7a3F...0d91} được tính ra từ khóa, công khai được, giống số tài
+        khoản.
+  \item \term{Ví} (wallet) như Core Wallet giữ khóa giúp mình và hiện hộp ``Xác nhận'' mỗi khi website xin
+        ký.
+\end{itemize}
+\begin{hopcanhbao}{Quy tắc sống còn}
+Địa chỉ thì gửi thoải mái. Khóa bí mật và seed phrase thì \textbf{không bao giờ} gửi qua chat, dán vào code,
+đưa lên GitHub hay dán vào công cụ AI. Lỡ lộ thì coi như mất ví: tạo ví mới ngay.
+\end{hopcanhbao}
+
+\subsection{Giao dịch, gas, tx hash, explorer}
+\begin{itemize}
+  \item Mọi thao tác \textbf{thay đổi} dữ liệu on-chain (chuyển token, đăng ký, check-in) là một
+        \term{giao dịch} (transaction, viết tắt tx), phải được ví ký.
+  \item Mỗi giao dịch tốn \term{phí gas}, trả bằng AVAX. Trên Fuji, AVAX thử nghiệm xin miễn phí ở
+        \term{faucet}.
+  \item Mỗi giao dịch có một mã \term{tx hash} (\code{0x...} dài 66 ký tự). Dán mã đó vào \term{explorer}
+        (\url{https://explorer-test.avax.network/c-chain}) để xem thành công hay thất bại. Đây là ``bằng chứng''
+        nhóm đưa vào bài nộp.
+  \item Giao dịch có thể bị \term{revert}: contract từ chối (ví dụ đăng ký lần hai), mọi thay đổi bị hủy, tiền
+        không di chuyển, nhưng phí gas vẫn mất.
+  \item Ngược lại, \textbf{đọc} dữ liệu (xem số dư, xem trạng thái vé) gọi là \term{view call}: miễn phí,
+        không cần ký, không cần ví.
+\end{itemize}
+
+\subsection{Smart contract}
+\term{Smart contract} là chương trình được đưa lên blockchain (\term{deploy}), có địa chỉ riêng như một ví.
+Nó có dữ liệu riêng và các hàm. Ai cũng gọi được hàm, nhưng hàm tự kiểm tra điều kiện và từ chối nếu sai
+luật. Viết bằng ngôn ngữ \term{Solidity}.
+
+Đã deploy thì \textbf{không sửa được code}. Muốn sửa phải deploy bản mới, có địa chỉ mới, và mọi phần đang
+dùng địa chỉ cũ phải cập nhật. Vì vậy dự án có thư mục \code{shared/} làm nơi ghi địa chỉ duy nhất.
+
+Dự án có hai contract:
+\begin{itemize}
+  \item \code{MockUSDC}: tờ ``tiền chơi'' mUSDC.
+  \item \code{CommitmentPool}: két sắt chứa tiền cọc của \textbf{tất cả} sự kiện, với các hàm
+        \code{createEvent}, \code{register}, \code{checkIn}, \code{finalize}, \code{claim},
+        \code{cancelEvent}, \code{refundCancelled}, và \code{setOrganizer} cho Admin.
+\end{itemize}
+
+\subsection{Token ERC-20, decimals, approve và allowance}
+\begin{itemize}
+  \item \term{ERC-20} là chuẩn chung cho token: hàm nào để xem số dư (\code{balanceOf}), chuyển
+        (\code{transfer}), v.v. mUSDC là một token ERC-20.
+  \item \term{Decimals}: blockchain không có số lẻ. mUSDC có 6 chữ số thập phân nên 1 mUSDC được lưu là
+        \code{1000000}; 3 mUSDC là \code{3000000}. Mọi phần của dự án phải tính tiền bằng số nguyên này,
+        \textbf{không dùng số thực} (float) vì float làm tròn sai.
+  \item \term{Approve} và \term{allowance}: contract không tự lấy được token của mình. Trước tiên mình phải
+        \code{approve} --- cho phép contract lấy tối đa bao nhiêu (con số đó là allowance). Sau đó mới gọi
+        \code{register}, lúc này contract mới kéo đúng 3 mUSDC về. Vì vậy đăng ký cần \textbf{hai} giao dịch.
+\end{itemize}
+\vidu{\code{approve} giống ký giấy ủy quyền cho két sắt được trích tối đa 3 đồng từ tài khoản mình;
+\code{register} là lúc két sắt thật sự trích tiền.}
+
+\subsection{RPC, ABI và event log}
+\begin{itemize}
+  \item \term{RPC} là ``cổng'' để chương trình nói chuyện với blockchain, ví dụ
+        \url{https://api.avax-test.network/ext/bc/C/rpc}. Backend và frontend đều đi qua cổng này để đọc dữ
+        liệu.
+  \item \term{ABI} là file JSON mô tả contract có những hàm nào, nhận tham số gì, trả về gì. Có ABI và địa
+        chỉ thì code mới gọi được contract. Như sinh ABI sau khi build và đặt vào \code{shared/abi/}.
+  \item \term{Event log} là ``thông báo'' contract phát ra khi có việc xảy ra (ví dụ \code{Registered},
+        \code{CheckedIn}). Ai cũng đọc được trên explorer. Frontend dùng log của giao dịch
+        \code{createEvent} để biết sự kiện vừa tạo có \code{eventId} bao nhiêu.
+\end{itemize}
+
+\subsection{Chữ ký số và EIP-712 --- trái tim của phần check-in}
+\term{Chữ ký số}: dùng khóa bí mật ``ký'' lên một nội dung. Ai có nội dung + chữ ký đều tính ngược ra được
+\emph{địa chỉ} của người ký, nhưng không ai giả được chữ ký nếu không có khóa. Sửa một ký tự trong nội dung
+là chữ ký mất hiệu lực.
+
+\term{EIP-712} là chuẩn ký một nội dung có cấu trúc (có tên trường, kiểu dữ liệu), thay vì một chuỗi chữ
+lộn xộn. Trong dự án, ``giấy xác nhận có mặt'' là nội dung:
+\begin{Verbatim}
+CheckIn {
+  eventId : 1                 // sự kiện nào
+  attendee: 0x7a3F...0d91     // cấp cho ví nào
+  nonce   : 8172635           // số ngẫu nhiên, mỗi giấy một số, dùng một lần
+  deadline: 1795000000        // hết hạn lúc nào (Unix giây)
+}
++ domain { name: "CommitmentStake", version: "1", chainId: 43113, verifyingContract: <địa chỉ pool> }
+\end{Verbatim}
+\begin{itemize}
+  \item \term{Domain} gắn chữ ký vào đúng mạng Fuji và đúng contract, nên không mang chữ ký sang chỗ khác
+        dùng được.
+  \item \term{Nonce} chống dùng lại: contract ghi nhớ nonce nào đã dùng.
+  \item \term{Deadline} và \term{QR TTL}: TTL là ``mỗi giấy dùng được bao lâu'' (organizer chọn 1--30 phút);
+        deadline là thời điểm hết hạn cụ thể của một tờ giấy. Khác với \term{khung giờ check-in}
+        (8:00--9:30) là khoảng thời gian sự kiện cho phép điểm danh.
+\end{itemize}
+Backend của Thịnh ký nội dung này bằng một khóa riêng chỉ dùng cho check-in; contract của Như kiểm tra chữ
+ký đúng là của khóa đó. \textbf{Hai bên phải tính giống nhau từng byte}, vì vậy cần một bài test chéo:
+chữ ký Python phải được contract Solidity chấp nhận.
+
+\vidu{Giấy xác nhận có mặt có chữ ký và con dấu của ban tổ chức, ghi rõ tên người, số thứ tự và giờ hết
+hạn. Két sắt chỉ trả tiền khi giấy đúng chữ ký, đúng tên người cầm, chưa từng dùng và chưa hết hạn.}
+
+\subsection{Một vài khái niệm an toàn trong contract}
+\begin{itemize}
+  \item \term{Checks-effects-interactions}: kiểm tra điều kiện, rồi ghi trạng thái (``đã hoàn tiền''), rồi
+        mới chuyển token. Làm ngược thứ tự thì kẻ xấu có thể gọi lại hàm trước khi trạng thái kịp cập nhật
+        (tấn công \term{reentrancy}) và rút tiền hai lần.
+  \item \term{OpenZeppelin}: thư viện contract đã được kiểm định, dùng thay vì tự viết phần nhạy cảm
+        (ERC-20, chữ ký, chống reentrancy, phân quyền \code{Ownable}).
+  \item \term{Owner}, \term{Admin}: ví deploy contract là owner, ở dự án này đóng vai Admin để duyệt
+        organizer. Admin không có hàm nào chạm vào tiền cọc.
+\end{itemize}
+
+% =============================================================================
+\section{Kiến thức nền về frontend (đủ để làm việc với Trâm Anh)}
+% =============================================================================
+\begin{longtable}{L{3cm}L{12.8cm}}
+\toprule
+\headrow \head{Thuật ngữ} & \head{Giải thích} \\
+\midrule
+\endhead
+\term{React} & Thư viện JavaScript dựng giao diện bằng các \term{component} (mảnh giao diện tái sử dụng được,
+  như thẻ sự kiện, nút đăng ký). \\
+\term{Vite} & Công cụ chạy website khi đang phát triển (\code{npm run dev}) và đóng gói khi deploy
+  (\code{npm run build}). \\
+\term{Tailwind} & Cách viết giao diện bằng các lớp ngắn ngay trong code, ví dụ \code{bg-white p-4
+  rounded-xl}. \\
+\term{npm}, \code{package.json} & npm là ``pip của JavaScript''. \code{package.json} liệt kê thư viện cần
+  cài; \code{npm install} cài chúng vào \code{node_modules/} (thư mục này không đưa lên GitHub). \\
+\term{wagmi}, \term{viem} & Hai thư viện để website kết nối ví, đọc contract và nhờ ví ký giao dịch. \\
+\term{fetch} & Hàm của trình duyệt để gọi API backend. \\
+\term{Biến VITE\_*} & Cấu hình của frontend. \textbf{Ai mở website cũng đọc được}, nên không bao giờ để khóa
+  bí mật ở đây. \\
+\bottomrule
+\end{longtable}
+
+Ví dụ frontend gọi backend:
+\begin{Verbatim}
+const res = await fetch(`${import.meta.env.VITE_API_URL}/events`)   // gửi GET /events
+const events = await res.json()                                       // đọc JSON trả về
+\end{Verbatim}
+
+% =============================================================================
+\section{Công cụ cả nhóm dùng}
+% =============================================================================
+\begin{longtable}{L{3.2cm}L{12.6cm}}
+\toprule
+\headrow \head{Công cụ} & \head{Dùng để làm gì} \\
+\midrule
+\endhead
+\term{Git}, \term{GitHub} & Lưu lịch sử code và làm chung. Quy trình: tạo \term{nhánh} (branch) riêng cho mỗi
+  việc \ra\ \term{commit} \ra\ \term{push} \ra\ mở \term{Pull Request} (PR) để người khác xem \ra\
+  \term{merge} vào \code{main}. Không đẩy thẳng lên \code{main}, không tải file qua trang web GitHub. \\
+\term{Foundry} & Bộ công cụ cho contract: \code{forge build} (biên dịch), \code{forge test} (chạy test),
+  \code{forge script} (deploy), \code{cast} (gọi contract từ dòng lệnh). \\
+\term{Remix} & Trình soạn Solidity trên web, tiện thử nhanh. \\
+\term{Core Wallet} & Ví của Avalanche; bật chế độ testnet để dùng Fuji. \\
+\term{Faucet} & Trang phát AVAX thử nghiệm miễn phí để trả phí gas. \\
+\term{Explorer} & Trang tra cứu giao dịch và contract trên Fuji. \\
+\term{Swagger} (\code{/docs}) & Gọi thử API backend ngay trên trình duyệt. \\
+\term{Figma} & Thiết kế giao diện trước khi code. \\
+\bottomrule
+\end{longtable}
+
+% =============================================================================
+\section{Pipeline thực hiện}
+% =============================================================================
+
+\subsection{Năm giai đoạn}
+\begin{center}
+\begin{tikzpicture}[
+  buoc/.style={draw=navy,fill=soft,rounded corners=2pt,align=center,text width=2.65cm,minimum height=1.5cm,
+               font=\footnotesize},
+  mui/.style={-{Latex[length=2mm]},navy,thick}]
+  \node[buoc] (a) {\textbf{1. Thống nhất}\\tên trường, API, hàm contract, kiểu chữ ký};
+  \node[buoc,right=0.45cm of a] (b) {\textbf{2. Làm song song}\\mỗi người một khối, dùng dữ liệu mẫu};
+  \node[buoc,right=0.45cm of b] (c) {\textbf{3. Ghép}\\nối frontend với contract và backend trên Fuji};
+  \node[buoc,right=0.45cm of c] (d) {\textbf{4. Kiểm thử}\\chạy trọn kịch bản, cả tình huống xấu};
+  \node[buoc,right=0.45cm of d] (e) {\textbf{5. Trình bày}\\README, video, slide, nộp bài};
+  \draw[mui] (a) -- (b); \draw[mui] (b) -- (c); \draw[mui] (c) -- (d); \draw[mui] (d) -- (e);
+\end{tikzpicture}
+\end{center}
+
+Giai đoạn 1 là lý do ba người làm song song được: khi đã chốt ``hợp đồng'' giữa các khối, mỗi người dùng
+dữ liệu mẫu đúng hợp đồng đó, không phải chờ ai. Đến giai đoạn 3 chỉ cần thay dữ liệu mẫu bằng thật.
+
+\subsection{Pipeline của từng khối}
+\begin{tabularx}{\textwidth}{L{2.2cm}YYY}
+\toprule
+\headrow \head{Bước} & \head{Contract (Như)} & \head{Backend (Thịnh)} & \head{Frontend (Trâm Anh)} \\
+\midrule
+1 & Viết MockUSDC và các hàm của CommitmentPool & Dựng FastAPI, endpoint trả dữ liệu mẫu & Thiết kế Figma, dựng
+  4 trang với dữ liệu mẫu \\
+2 & Viết test Foundry cho từng luật & Viết dịch vụ ký EIP-712; test chéo chữ ký với Như & Kết nối ví thật,
+  hiển thị trạng thái giao dịch \\
+3 & Deploy lên Fuji; đưa ABI và địa chỉ vào \code{shared/} & Đăng nhập bằng ví; đọc contract qua RPC; cấp QR
+  thật & Gọi contract thật (approve, register, checkIn...) và API thật \\
+4 & Chạy trọn chuỗi trên Fuji, lưu tx hash & Deploy backend lên Internet & Deploy website, tối ưu điện
+  thoại \\
+\bottomrule
+\end{tabularx}
+
+\subsection{Ai chờ ai}
+\begin{center}
+\begin{tikzpicture}[
+  hop/.style={draw=navy,fill=soft,rounded corners=2pt,align=center,text width=3.9cm,minimum height=1.0cm,
+              font=\footnotesize},
+  mui/.style={-{Latex[length=2mm]},navy,thick},
+  nhan/.style={font=\scriptsize,align=center,fill=white,inner sep=1pt}]
+  \node[hop] (t1) {Thịnh: kiểu chữ ký EIP-712\\và chữ ký mẫu};
+  \node[hop,right=3.2cm of t1] (n1) {Như: contract có \code{checkIn}\\deploy bản đầu lên Fuji};
+  \node[hop,below=1.4cm of t1] (t2) {Thịnh: đọc contract,\\cấp QR thật};
+  \node[hop,below=1.4cm of n1] (a2) {Trâm Anh: frontend gọi\\contract thật};
+  \node[hop,below=1.4cm of t2,xshift=3.55cm,text width=6cm] (all) {\textbf{Ghép xong}: đăng ký \ra\ QR \ra\
+        check-in \ra\ hoàn cọc trên Fuji};
+  \draw[mui] (t1) -- node[nhan,above]{khớp chữ ký} (n1);
+  \draw[mui] (n1) -- node[nhan,right]{ABI + địa chỉ\\trong shared/} (a2);
+  \draw[mui] (n1) -- node[nhan,sloped,above]{ABI + địa chỉ} (t2);
+  \draw[mui] (t2) -- node[nhan,above]{URL API} (a2);
+  \draw[mui] (t2) -- (all); \draw[mui] (a2) -- (all);
+\end{tikzpicture}
+\end{center}
+Nút thắt lớn nhất là \textbf{bản contract đầu tiên trên Fuji}: chưa có nó thì frontend và backend chỉ chạy
+được với dữ liệu mẫu. Vì vậy kế hoạch yêu cầu Như deploy bản v0 sớm, chưa cần đủ hàm.
+
+% =============================================================================
+\section{Các phần móc nối với nhau thế nào}
+% =============================================================================
+
+\subsection{Bốn ``hợp đồng'' giữa ba người}
+\begin{longtable}{L{3.3cm}L{3.3cm}L{9.2cm}}
+\toprule
+\headrow \head{Điểm nối} & \head{Giữa ai} & \head{Nội dung và nằm ở đâu} \\
+\midrule
+\endhead
+ABI và địa chỉ & Như \ra\ Trâm Anh, Thịnh & \code{shared/abi/*.json} và \code{shared/deployments/fuji.json}.
+  Mỗi lần deploy lại, Như cập nhật đúng một chỗ này. \\
+API (tên trường JSON) & Thịnh \ra\ Trâm Anh & Danh sách endpoint và mẫu JSON ở mục 4.1 và 4.4 của
+  \code{PLAN.tex}. \\
+Chữ ký EIP-712 & Thịnh \ra\ Như & Domain, chuỗi kiểu \code{CheckIn(...)}, cách tính deadline. Phải khớp từng
+  byte. \\
+Phân quyền & cả ba & Danh sách organizer nằm trên contract; backend và frontend đọc từ đó, không giữ bản
+  riêng. \\
+\bottomrule
+\end{longtable}
+
+\subsection{Luồng 0 --- Admin duyệt organizer}
+\begin{enumerate}
+  \item Người muốn làm organizer gửi \textbf{địa chỉ ví} cho Admin.
+  \item Admin gọi \code{setOrganizer(address, true)} trên contract (bằng \code{cast}, Remix hoặc explorer).
+  \item Ví đó mở website: frontend đọc \code{isOrganizer} từ contract và hiện menu Organizer.
+\end{enumerate}
+
+\subsection{Luồng A --- Tạo sự kiện}
+\begin{enumerate}
+  \item Organizer điền form trên \textbf{frontend}.
+  \item Frontend nhờ \textbf{ví} ký giao dịch \code{createEvent} gửi lên \textbf{contract} (mức cọc, giờ,
+        sức chứa, TTL, chế độ no-show). Contract kiểm tra ví đã được duyệt, rồi ghi sự kiện và phát log
+        \code{EventCreated} chứa \code{eventId}.
+  \item Frontend đọc \code{eventId} từ log, rồi gửi tên, mô tả, địa điểm lên \textbf{backend}
+        (\code{POST /events/metadata}). Backend lưu vào \textbf{SQLite}.
+\end{enumerate}
+Phần quan trọng (tiền, luật) nằm on-chain; phần hiển thị nằm off-chain, nối nhau bằng \code{eventId}.
+
+\subsection{Luồng B --- Đăng ký và đặt cọc}
+\begin{enumerate}
+  \item Frontend lấy danh sách sự kiện từ backend (\code{GET /events}); backend gộp mô tả trong SQLite với
+        số liệu đọc từ contract.
+  \item Attendee bấm Đăng ký: ví ký giao dịch \code{approve} trên MockUSDC, rồi giao dịch \code{register}
+        trên CommitmentPool. Contract kéo 3 mUSDC về và ghi vé \code{REGISTERED}.
+  \item Frontend chờ giao dịch được xác nhận rồi mới báo ``Đã đăng ký'', kèm link tx hash.
+\end{enumerate}
+Backend \textbf{không tham gia} chuyển tiền; nó chỉ đọc kết quả.
+
+\subsection{Luồng C --- Check-in và hoàn cọc (luồng phức tạp nhất)}
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=-0.8cm,font=\footnotesize,
+  dau/.style={draw=navy,fill=soft,rounded corners=2pt,align=center,text width=2.9cm,minimum height=0.9cm},
+  tin/.style={-{Latex[length=2mm]},thick,navy},
+  ghi/.style={draw=navy!30,fill=white,rounded corners=1pt,inner sep=2pt,align=center},
+  nhan/.style={fill=white,inner sep=1pt,align=center}]
+  % các "làn"
+  \foreach \x/\ten in {1.6/{Attendee\\(ví An)},5.6/{Nhân viên\\(Dashboard)},10.2/{Backend\\(Thịnh)},14.6/{Contract\\(Như)}} {
+    \node[dau] at (\x,0) {\textbf{\ten}};
+    \draw[navy!35,dashed] (\x,0.6) -- (\x,11.6);
+  }
+  \draw[tin] (1.6,1.4) -- node[nhan,above]{1. đưa vé (địa chỉ ví)} (5.6,1.4);
+  \node[ghi] at (5.6,2.5) {2. nhìn tận mắt: đúng là An};
+  \draw[tin] (5.6,3.6) -- node[nhan,above]{3. POST /checkin/issue} (10.2,3.6);
+  \draw[tin] (10.2,4.7) -- node[nhan,above]{4. đọc: vé của An đã đăng ký?} (14.6,4.7);
+  \node[ghi] at (10.2,5.8) {5. ký EIP-712 bằng khóa check-in};
+  \draw[tin] (10.2,6.9) -- node[nhan,above]{6. eventId, nonce, deadline, chữ ký} (5.6,6.9);
+  \draw[tin] (5.6,8.0) -- node[nhan,above]{7. hiện QR cho An quét} (1.6,8.0);
+  \draw[tin,emerald] (1.6,9.1) -- node[nhan,above]{8. giao dịch checkIn(...) do ví An ký} (14.6,9.1);
+  \node[ghi] at (13.4,10.2) {9. kiểm tra chữ ký, hạn, nonce};
+  \draw[tin,emerald] (14.6,11.3) -- node[nhan,above]{10. trả 3 mUSDC về ví An + log CheckedIn} (1.6,11.3);
+\end{tikzpicture}
+\end{center}
+Điểm cần nhớ:
+\begin{itemize}
+  \item Backend \textbf{chỉ ký giấy}, không chuyển tiền. Người gửi giao dịch \code{checkIn} là An, từ ví của
+        An.
+  \item Chữ ký gắn với địa chỉ ví An, nên Bình có chụp được QR cũng không dùng được.
+  \item Bước 2 là lý do hệ thống chống được ``điểm danh hộ'': chữ ký chỉ được cấp sau khi nhân viên thấy
+        người thật. Một QR chung treo ở cổng sẽ phá vỡ điều này.
+  \item Contract là bên kiểm tra cuối cùng. Backend có lỗi thì contract vẫn chặn được chữ ký sai, hết hạn
+        hoặc dùng lại.
+\end{itemize}
+
+\subsection{Luồng D --- Chốt sự kiện và chia tiền}
+\begin{enumerate}
+  \item Sau giờ kết thúc check-in, organizer bấm Finalize; frontend nhờ ví gửi giao dịch \code{finalize}.
+  \item Contract tính quỹ no-show = mức cọc $\times$ số người đăng ký mà chưa check-in.
+  \item Chế độ \code{EVENT_FUND}: quỹ chuyển về ví quỹ. Chế độ \code{ATTENDEE_SPLIT}: mỗi người đã check-in
+        tự gửi giao dịch \code{claim} để nhận phần chia đều.
+\end{enumerate}
+Ví dụ: 10 người cọc 3 mUSDC, 8 người đến. 8 người được hoàn ngay khi check-in (24 mUSDC). Quỹ no-show
+còn 6 mUSDC; chia cho 8 người, mỗi người claim được 0,75 mUSDC.
+
+\subsection{Bảng tổng hợp: ai gọi ai}
+\begin{longtable}{L{3.8cm}L{2.8cm}L{2.8cm}L{6.3cm}}
+\toprule
+\headrow \head{Hành động} & \head{Ai bấm} & \head{Gọi tới} & \head{Có tốn gas / cần ví ký không} \\
+\midrule
+\endhead
+Xem danh sách sự kiện & bất kỳ ai & Backend & Không \\
+Duyệt organizer & Admin & Contract & Có \\
+Tạo sự kiện & Organizer & Contract, rồi Backend & Có (contract); đăng nhập bằng chữ ký (backend) \\
+Đăng ký & Attendee & Contract (2 lần) & Có: \code{approve} và \code{register} \\
+Cấp QR & Nhân viên (ví organizer) & Backend & Không tốn gas; cần đăng nhập \\
+Check-in & Attendee & Contract & Có \\
+Finalize & Organizer (hoặc bất kỳ ai sau giờ) & Contract & Có \\
+Claim & Attendee đã check-in & Contract & Có \\
+Xem vé, xem vai trò & bất kỳ ai & Contract (view) & Không \\
+\bottomrule
+\end{longtable}
+
+% =============================================================================
+\section{Lộ trình học nhanh cho người làm backend}
+% =============================================================================
+Học theo thứ tự, mỗi bước có một việc để tự kiểm tra là đã hiểu. Không cần học hết rồi mới làm: học bước
+nào thì làm luôn phần tương ứng trong dự án.
+
+\begin{longtable}{L{0.6cm}L{4.4cm}L{6.2cm}L{4.6cm}}
+\toprule
+\headrow \head{\#} & \head{Học gì} & \head{Đọc hoặc làm gì} & \head{Tự kiểm tra} \\
+\midrule
+\endhead
+1 & HTTP, JSON, request/response & Mục 3.1--3.4 tài liệu này & Giải thích được \code{GET /events/1} trả
+  \code{404} nghĩa là gì \\
+2 & FastAPI cơ bản & Phần ``First Steps'' và ``Path Parameters'' trong tài liệu FastAPI; gõ lại ví dụ ở mục
+  3.5 & Mở \code{/docs}, gọi \code{/health} ra \code{{"status":"ok"}} \\
+3 & Pydantic, body của POST & Phần ``Request Body'' của FastAPI & Viết \code{POST /echo} nhận JSON và trả lại
+  đúng JSON đó \\
+4 & pytest với TestClient & Phần ``Testing'' của FastAPI & Một test cho \code{/health} chạy qua \\
+5 & SQLModel và SQLite & Hướng dẫn nhập môn của SQLModel & Lưu một bản ghi, tắt server, mở lại vẫn đọc được \\
+6 & Ví, chữ ký, EIP-712 & Mục 4.2 và 4.7 tài liệu này; tài liệu \code{eth-account} về ký typed data & Ký một
+  nội dung bằng khóa thử nghiệm và khôi phục đúng địa chỉ \\
+7 & Đọc contract bằng \code{web3.py} & Phần gọi hàm contract trong tài liệu \code{web3.py} & Đọc
+  \code{balanceOf} của một ví trên Fuji \\
+8 & CORS, \code{.env}, deploy & Phần ``CORS'' và ``Settings'' của FastAPI & Frontend ở cổng 5173 gọi được
+  backend mà không báo lỗi CORS \\
+\bottomrule
+\end{longtable}
+
+Phác thảo bước 6 (ký và kiểm tra lại chữ ký bằng Python). Tên hàm có thể khác đôi chút theo phiên bản
+\code{eth-account}, nên đối chiếu tài liệu chính thức khi viết thật:
+\begin{Verbatim}
+from eth_account import Account
+from eth_account.messages import encode_typed_data
+
+typed = {
+    "types": {
+        "EIP712Domain": [{"name": "name", "type": "string"}, {"name": "version", "type": "string"},
+                         {"name": "chainId", "type": "uint256"},
+                         {"name": "verifyingContract", "type": "address"}],
+        "CheckIn": [{"name": "eventId", "type": "uint256"}, {"name": "attendee", "type": "address"},
+                    {"name": "nonce", "type": "uint256"}, {"name": "deadline", "type": "uint256"}],
+    },
+    "primaryType": "CheckIn",
+    "domain": {"name": "CommitmentStake", "version": "1", "chainId": 43113,
+               "verifyingContract": POOL_ADDRESS},
+    "message": {"eventId": 1, "attendee": ATTENDEE, "nonce": 8172635, "deadline": 1795000000},
+}
+
+msg    = encode_typed_data(full_message=typed)
+signed = Account.sign_message(msg, private_key=SIGNER_KEY)        # khóa đọc từ backend/.env
+recovered = Account.recover_message(msg, signature=signed.signature)
+assert recovered == Account.from_key(SIGNER_KEY).address     # khôi phục đúng ví ký
+\end{Verbatim}
+Dòng cuối là bài test quan trọng nhất của phần backend: chữ ký tạo ra phải khôi phục đúng địa chỉ ví ký.
+Sau đó mới đến bài test chéo với contract của Như.
+
+% =============================================================================
+\section{Những hiểu lầm hay gặp}
+% =============================================================================
+\begin{longtable}{L{6.2cm}L{9.6cm}}
+\toprule
+\headrow \head{Hiểu lầm} & \head{Thực tế} \\
+\midrule
+\endhead
+``Backend chuyển tiền cho người dùng.'' & Không. Chỉ contract chuyển tiền, và chỉ khi người dùng tự gửi giao
+  dịch từ ví. \\
+``Ẩn nút trên giao diện là đủ bảo mật.'' & Không. Ai cũng gọi thẳng contract hoặc API được. Chặn thật phải
+  nằm ở contract và backend; giao diện chỉ để dễ dùng. \\
+``Đọc dữ liệu blockchain cũng tốn phí.'' & Không. Chỉ giao dịch thay đổi dữ liệu mới tốn gas. \\
+``Giao dịch gửi đi là xong.'' & Phải chờ được xác nhận. Có thể bị revert; giao diện chỉ báo thành công sau
+  khi xác nhận. \\
+``3 mUSDC thì lưu số 3.'' & Lưu \code{3000000} (6 chữ số thập phân), và không dùng float. \\
+``Khung giờ check-in và thời hạn QR là một.'' & Khung giờ là lúc sự kiện cho điểm danh (8:00--9:30). TTL là
+  một tờ QR dùng được bao lâu (ví dụ 10 phút). \\
+``Sửa contract rồi deploy lại là xong.'' & Bản mới có địa chỉ mới; phải cập nhật \code{shared/} và báo cả
+  nhóm. Bản cũ vẫn tồn tại. \\
+``Địa chỉ ví cũng là bí mật.'' & Địa chỉ công khai được. Chỉ khóa bí mật và seed phrase là bí mật. \\
+\bottomrule
+\end{longtable}
+
+% =============================================================================
+\appendix
+\section{Bảng thuật ngữ}
+% =============================================================================
+\begin{longtable}{L{3.6cm}L{12.2cm}}
+\toprule
+\headrow \head{Thuật ngữ} & \head{Nghĩa ngắn gọn} \\
+\midrule
+\endhead
+ABI & File JSON mô tả các hàm của contract, cần để gọi contract từ code. \\
+Admin, Owner & Ví deploy contract; duyệt hoặc thu hồi quyền Organizer. \\
+Allowance, approve & Hạn mức mình cho phép contract lấy token của mình; \code{approve} là đặt hạn mức đó. \\
+API, endpoint & Thực đơn của backend; endpoint là một món (method + path). \\
+Attendee & Người tham dự, đặt cọc và check-in. \\
+Authentication & Xác thực: chứng minh mình là ai (ở đây: ký challenge bằng ví). \\
+Authorization & Phân quyền: được làm gì sau khi đã biết là ai. \\
+Block, block time & Một gói giao dịch được ghi vào blockchain; thời gian của nó là đồng hồ contract dùng. \\
+Challenge & Chuỗi ngẫu nhiên backend đưa cho ví ký để chứng minh chủ ví. \\
+Claim & Người đã check-in tự nhận phần chia tiền của người vắng mặt. \\
+Commit, branch, PR & Lưu một thay đổi; nhánh làm việc riêng; yêu cầu gộp nhánh vào \code{main}. \\
+CORS & Quy tắc trình duyệt về việc website gọi API ở địa chỉ khác. \\
+Decimals & Số chữ số thập phân của token; mUSDC là 6. \\
+Deploy & Đưa contract lên blockchain, hoặc đưa web/backend lên Internet. \\
+EIP-712 & Chuẩn ký nội dung có cấu trúc, gắn với đúng mạng và đúng contract. \\
+ERC-20 & Chuẩn chung của token. \\
+Event log & Thông báo contract phát ra khi có việc xảy ra. \\
+Explorer & Trang tra cứu giao dịch trên blockchain. \\
+Faucet & Trang phát tiền thử nghiệm miễn phí. \\
+Finalize & Chốt sự kiện sau giờ check-in, xử lý tiền của người vắng mặt. \\
+Fuji, testnet & Mạng thử nghiệm của Avalanche; tiền không có giá trị. \\
+Gas & Phí trả cho mỗi giao dịch, bằng AVAX. \\
+HTTP, request, response & Cách client và server nói chuyện: hỏi và trả lời. \\
+JSON & Định dạng chữ để gửi dữ liệu giữa các chương trình. \\
+Mainnet & Mạng thật, tiền thật. Dự án không dùng. \\
+mUSDC (MockUSDC) & Token giả nhóm tự tạo để đặt cọc. \\
+No-show & Đăng ký mà không đến. \\
+Nonce & Số chỉ dùng một lần, chống dùng lại chữ ký. \\
+Off-chain, on-chain & Dữ liệu ở máy chủ của nhóm / dữ liệu trên blockchain. \\
+Organizer & Ban tổ chức, ví đã được Admin duyệt. \\
+ORM & Làm việc với bảng database bằng class thay vì viết SQL. \\
+Private key, seed phrase & Khóa bí mật của ví; tuyệt đối không chia sẻ. \\
+QR TTL, deadline & Thời gian một tờ QR dùng được; thời điểm hết hạn cụ thể. \\
+Reentrancy & Kiểu tấn công gọi lại hàm để rút tiền hai lần; chống bằng checks-effects-interactions. \\
+Revert & Contract từ chối giao dịch; mọi thay đổi bị hủy. \\
+RPC & Cổng để chương trình đọc và gửi dữ liệu tới blockchain. \\
+Smart contract & Chương trình chạy trên blockchain, giữ và chuyển tiền theo luật đã viết. \\
+Solidity & Ngôn ngữ viết smart contract. \\
+Status code & Số backend trả về để báo kết quả (200, 401, 403, 404...). \\
+Swagger (\code{/docs}) & Trang tự sinh để gọi thử API FastAPI. \\
+Token (đăng nhập) & Chuỗi có hạn dùng backend cấp sau khi xác thực, gửi kèm các request sau. \\
+Tx hash & Mã định danh một giao dịch. \\
+View call & Đọc dữ liệu contract; miễn phí, không cần ký. \\
+Wallet & Ứng dụng giữ khóa và ký giao dịch. \\
+\bottomrule
+\end{longtable}
+
+\end{document}
