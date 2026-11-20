@@ -1,0 +1,39 @@
+[profile.default]
+src = "src"
+test = "test"
+script = "script"
+out = "out"
+libs = ["lib"]
+solc_version = "0.8.24"
+evm_version = "cancun"
+optimizer = true
+optimizer_runs = 200
+remappings = [
+    "@openzeppelin/contracts/=lib/openzeppelin-contracts/contracts/",
+    "forge-std/=lib/forge-std/src/",
+    "@shared/=../shared/",
+]
+# Giao diện ICommitmentPool.sol dùng chung nằm ngoài contracts/ (ở shared/interfaces/)
+allow_paths = ["../shared"]
+# Test đọc bộ dữ liệu chữ ký mẫu của backend; script deploy ghi địa chỉ vào shared/deployments/fuji.json
+fs_permissions = [
+    { access = "read", path = "../shared/eip712" },
+    { access = "read-write", path = "../shared/deployments" },
+]
+
+[profile.default.fuzz]
+runs = 256
+
+[rpc_endpoints]
+fuji = "${FUJI_RPC_URL}"
+
+[fmt]
+line_length = 120
+
+[lint]
+# Các cảnh báo dưới đây là chủ ý thiết kế, không phải lỗi:
+# - block-timestamp: cửa sổ check-in và hạn QR bắt buộc phải so với thời gian block.
+# - divide-before-multiply: chia lấy phần nguyên rồi nhân ngược lại để tính phần dư lẻ về fundWallet.
+# - missing-events-access-control: setOrganizer có phát OrganizerUpdated (công cụ báo nhầm).
+# - uninitialized-local: `share` mặc định 0 là đúng ý (EVENT_FUND hoặc không ai check-in).
+exclude_lints = ["block-timestamp", "divide-before-multiply", "missing-events-access-control", "uninitialized-local"]
