@@ -1,118 +1,73 @@
+// Kết nối ví Core (EIP-1193 provider) và ký tin nhắn đăng nhập.
+// Gửi giao dịch tới contract nằm ở ./contracts.js.
 
 export const NETWORK = {
   name: 'Avalanche Fuji',
   chainId: 43113,
-  token: 'MockUSDC',
+  token: 'mUSDC',
 }
 
-// Use the same Core Wallet provider for all requests.
-function getCoreProvider() {
-  const provider =
-    window.ethereum?.providers?.find(
-      (p) => p.isAvalanche
-    ) ||
-    window.avalanche ||
-    window.ethereum
+const FUJI_HEX = '0xa869'
 
-  if (!provider?.request) {
-    throw new Error(
-      'Core Wallet extension was not found.'
-    )
-  }
-
+export function getCoreProvider() {
+  const provider = window.ethereum?.providers?.find((p) => p.isAvalanche) || window.avalanche || window.ethereum
+  if (!provider?.request) throw new Error('Không tìm thấy ví Core. Hãy cài Core Wallet extension.')
   return provider
 }
 
-// Connect Core Wallet
+async function ensureFuji(provider) {
+  const chainId = await provider.request({ method: 'eth_chainId' })
+  if (Number.parseInt(chainId, 16) === NETWORK.chainId) return
+  try {
+    await provider.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: FUJI_HEX }] })
+  } catch (error) {
+    if (error.code !== 4902) throw error
+    await provider.request({
+      method: 'wallet_addEthereumChain',
+      params: [
+        {
+          chainId: FUJI_HEX,
+          chainName: 'Avalanche Fuji Testnet',
+          nativeCurrency: { name: 'AVAX', symbol: 'AVAX', decimals: 18 },
+          rpcUrls: [import.meta.env.VITE_FUJI_RPC_URL || 'https://api.avax-test.network/ext/bc/C/rpc'],
+          blockExplorerUrls: ['https://explorer-test.avax.network/c-chain'],
+        },
+      ],
+    })
+  }
+}
+
 export async function connectWallet() {
   const provider = getCoreProvider()
+  const accounts = await provider.request({ method: 'eth_requestAccounts' })
+  if (!accounts?.length) throw new Error('Chưa chọn tài khoản nào trong ví.')
+  await ensureFuji(provider)
+  return { address: accounts[0], network: NETWORK.name }
+}
 
-  const accounts = await provider.request({
-    method: 'eth_requestAccounts',
-  })
-
-  if (!accounts?.length) {
-    throw new Error('No wallet account selected.')
+/** Gọi lại khi người dùng đổi tài khoản hoặc đổi mạng trong ví. Trả về hàm hủy đăng ký. */
+export function watchWallet({ onAccounts, onChain }) {
+  let provider
+  try {
+    provider = getCoreProvider()
+  } catch {
+    return () => {}
   }
-
-  const chainId = await provider.request({
-    method: 'eth_chainId',
-  })
-
-  if (Number.parseInt(chainId, 16) !== NETWORK.chainId) {
-    try {
-      await provider.request({
-        method: 'wallet_switchEthereumChain',
-        params: [{ chainId: '0xA869' }],
-      })
-    } catch (error) {
-      if (error.code === 4902) {
-        await provider.request({
-          method: 'wallet_addEthereumChain',
-          params: [
-            {
-              chainId: '0xA869',
-              chainName: 'Avalanche Fuji Testnet',
-              nativeCurrency: {
-                name: 'AVAX',
-                symbol: 'AVAX',
-                decimals: 18,
-              },
-              rpcUrls: [
-                import.meta.env.VITE_FUJI_RPC_URL ||
-                  'https://api.avax-test.network/ext/bc/C/rpc',
-              ],
-              blockExplorerUrls: [
-                'https://testnet.snowtrace.io/',
-              ],
-            },
-          ],
-        })
-      } else {
-        throw error
-      }
-    }
-  }
-
-  return {
-    address: accounts[0],
-    network: NETWORK.name,
-    isDemo: false,
+  provider.on?.('accountsChanged', onAccounts)
+  provider.on?.('chainChanged', onChain)
+  return () => {
+    provider.removeListener?.('accountsChanged', onAccounts)
+    provider.removeListener?.('chainChanged', onChain)
   }
 }
 
-// Sign backend authentication challenge
-
+/** Ký tin nhắn đăng nhập (EIP-191 personal_sign). Không tốn phí, không gửi giao dịch. */
 export async function signMessage(message, address) {
   const provider = getCoreProvider()
-
-  const accounts = await provider.request({
-    method: 'eth_accounts',
-  })
-
-  if (!accounts?.some(
-    account => account.toLowerCase() === address.toLowerCase()
-  )) {
-    throw new Error('Wallet address does not match.')
+  const accounts = await provider.request({ method: 'eth_accounts' })
+  if (!accounts?.some((account) => account.toLowerCase() === address.toLowerCase())) {
+    throw new Error('Tài khoản đang chọn trong ví khác với ví đã kết nối.')
   }
-
-  // Convert message to UTF-8 hex for Core Wallet
-  const bytes = new TextEncoder().encode(message)
-  const hexMessage = '0x' + Array.from(
-    bytes,
-    byte => byte.toString(16).padStart(2, '0')
-  ).join('')
-
-  return provider.request({
-    method: 'personal_sign',
-    params: [hexMessage, address],
-  })
-}
-
-
-// Real staking will be integrated after wallet auth.
-export async function depositStake() {
-  throw new Error(
-    'Real staking is not connected yet.'
-  )
+  const hexMessage = `0x${Array.from(new TextEncoder().encode(message), (byte) => byte.toString(16).padStart(2, '0')).join('')}`
+  return provider.request({ method: 'personal_sign', params: [hexMessage, address] })
 }

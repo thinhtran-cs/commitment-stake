@@ -1,134 +1,96 @@
+// Trạng thái chung của app: sự kiện, người tham dự, ví đang kết nối và các thao tác on-chain.
+// Dữ liệu đọc từ backend (gộp metadata với số liệu contract); giao dịch gửi thẳng tới contract qua ví.
 
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-} from 'react'
-
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { getAddress } from 'viem'
 import * as blockchain from '../services/blockchainService'
+import * as chain from '../services/contracts'
 import * as eventApi from '../services/eventApi'
+import { getConfig } from '../services/backendApi'
+import { wait } from '../utils/wait'
 
 const DemoContext = createContext(null)
+
+// Backend lưu tạm số liệu contract khoảng 3 giây: chờ một chút rồi mới tải lại sau giao dịch.
+const REFRESH_DELAY_MS = 3500
+
+const toUnix = (date, time) => Math.floor(new Date(`${date}T${time}`).getTime() / 1000)
+const localToUnix = (value) => Math.floor(new Date(value).getTime() / 1000)
 
 export function DemoProvider({ children }) {
   const [events, setEvents] = useState([])
   const [attendees, setAttendees] = useState([])
-
   const [wallet, setWallet] = useState(null)
   const [isConnecting, setIsConnecting] = useState(false)
   const [walletError, setWalletError] = useState(null)
-
-  const [roleResult, setRoleResult] = useState({
-    address: null,
-    allowed: false,
-  })
-
+  const [roleResult, setRoleResult] = useState({ address: null, allowed: false })
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState(null)
+  // Tx hash các thao tác của ví này trong phiên, theo `${eventId}:${địa chỉ}`.
+  const [txByTicket, setTxByTicket] = useState({})
 
-  // Load events and attendees
-  useEffect(() => {
-    let active = true
-
-    Promise.all([
-      eventApi.fetchEvents(),
-      eventApi.fetchAttendees(),
-    ])
-      .then(([eventList, attendeeList]) => {
-        if (!active) return
-
-        setEvents(eventList)
-        setAttendees(attendeeList)
-      })
-      .catch((error) => {
-        console.error('Load events error:', error)
-
-        if (active) {
-          setLoadError(
-            'We could not load events. Please refresh the page.'
-          )
-        }
-      })
-      .finally(() => {
-        if (active) {
-          setIsLoading(false)
-        }
-      })
-
-    return () => {
-      active = false
+  const refresh = useCallback(async () => {
+    try {
+      const eventList = await eventApi.fetchEvents()
+      const attendeeList = await eventApi.fetchAttendees(eventList)
+      setEvents(eventList)
+      setAttendees(attendeeList)
+      setLoadError(null)
+    } catch (error) {
+      console.error('Load events error:', error)
+      setLoadError('Không tải được danh sách sự kiện. Hãy tải lại trang.')
+    } finally {
+      setIsLoading(false)
     }
   }, [])
 
-  // Check organizer permission whenever wallet changes
-  useEffect(() => {
-    if (!wallet?.address) {
-      setRoleResult({
-        address: null,
-        allowed: false,
-      })
-      return undefined
-    }
+  const refreshSoon = useCallback(() => wait(REFRESH_DELAY_MS).then(refresh), [refresh])
 
+  useEffect(() => {
+    refresh()
+  }, [refresh])
+
+  // Ví đổi tài khoản thì app đổi theo; đổi sang mạng khác thì ngắt kết nối.
+  useEffect(
+    () =>
+      blockchain.watchWallet({
+        onAccounts: (accounts) => setWallet(accounts?.[0] ? { address: getAddress(accounts[0]) } : null),
+        onChain: (chainId) => {
+          if (Number.parseInt(chainId, 16) !== blockchain.NETWORK.chainId) setWallet(null)
+        },
+      }),
+    [],
+  )
+
+  // Quyền organizer đọc thẳng từ contract: không cần ký gì.
+  useEffect(() => {
+    if (!wallet?.address) return undefined
     let active = true
     const address = wallet.address
-
-    eventApi.fetchOrganizerAccess(address)
-      .then((allowed) => {
-        if (active) {
-          setRoleResult({
-            address,
-            allowed: Boolean(allowed),
-          })
-        }
-      })
+    chain
+      .isOrganizer(address)
+      .then((allowed) => active && setRoleResult({ address, allowed }))
       .catch((error) => {
-        console.error(
-          'Organizer authentication error:',
-          error
-        )
-
-        if (active) {
-          setRoleResult({
-            address,
-            allowed: false,
-          })
-        }
+        console.error('isOrganizer error:', error)
+        if (active) setRoleResult({ address, allowed: false })
       })
-
     return () => {
       active = false
     }
   }, [wallet?.address])
 
-  // Never reuse organizer permission from another wallet
-  const isRoleLoading =
-    Boolean(wallet?.address) &&
-    roleResult.address !== wallet.address
+  const isRoleLoading = Boolean(wallet?.address) && roleResult.address !== wallet.address
+  const isOrganizer = Boolean(wallet?.address) && !isRoleLoading && roleResult.allowed
 
-  const isOrganizer =
-    Boolean(wallet?.address) &&
-    !isRoleLoading &&
-    roleResult.allowed
-
-  // Connect real wallet
   const connectWallet = useCallback(async () => {
     setIsConnecting(true)
     setWalletError(null)
-
     try {
-      const connectedWallet = await blockchain.connectWallet()
-      setWallet(connectedWallet)
+      const connected = await blockchain.connectWallet()
+      setWallet({ ...connected, address: getAddress(connected.address) })
     } catch (error) {
       console.error('Wallet connection error:', error)
-
-      setWalletError(
-        error?.message ||
-          'The wallet could not connect. Please try again.'
-      )
+      setWalletError(chain.friendlyError(error))
     } finally {
       setIsConnecting(false)
     }
@@ -136,123 +98,115 @@ export function DemoProvider({ children }) {
 
   const disconnectWallet = useCallback(() => {
     setWallet(null)
-    setRoleResult({
-      address: null,
-      allowed: false,
-    })
+    setRoleResult({ address: null, allowed: false })
   }, [])
 
-  // Register for event
+  const requireWallet = useCallback(() => {
+    if (!wallet) throw new Error('Hãy kết nối ví trước.')
+    return wallet.address
+  }, [wallet])
+
+  const rememberTx = useCallback((eventId, address, entry) => {
+    const key = `${eventId}:${address.toLowerCase()}`
+    setTxByTicket((previous) => ({ ...previous, [key]: { ...previous[key], ...entry } }))
+  }, [])
+
+  // ---------------------------------------------------------------- attendee
+
   const registerForEvent = useCallback(
     async (event) => {
-      if (!wallet) {
-        throw new Error(
-          'Connect a wallet before registering.'
-        )
-      }
-
-      const deposit = await blockchain.depositStake({
-        amountUsdc: event.depositUsdc,
-      })
-
-      const attendee = await eventApi.registerRequest({
-        event,
-        wallet,
-        deposit,
-      })
-
-      setAttendees((previous) => [
-        ...previous,
-        attendee,
-      ])
-
-      return attendee
+      const address = requireWallet()
+      const { approveHash, hash } = await chain.register(address, event.eventId, event.depositAmountRaw)
+      rememberTx(event.id, address, { approveHash, registerHash: hash })
+      await refreshSoon()
+      return { approveHash, hash }
     },
-    [wallet]
+    [requireWallet, rememberTx, refreshSoon],
   )
 
-  // Create event: organizer only
+  const checkIn = useCallback(
+    async (proof) => {
+      const address = requireWallet()
+      if (address.toLowerCase() !== proof.attendee.toLowerCase()) {
+        throw new Error(`Mã này cấp cho ví ${proof.attendee}. Hãy chọn đúng tài khoản trong ví.`)
+      }
+      const { hash } = await chain.checkIn(address, proof)
+      rememberTx(String(proof.eventId), address, { checkInHash: hash })
+      await refreshSoon()
+      return hash
+    },
+    [requireWallet, rememberTx, refreshSoon],
+  )
+
+  const claimShare = useCallback(
+    async (eventId) => {
+      const address = requireWallet()
+      const { hash } = await chain.claim(address, eventId)
+      rememberTx(String(eventId), address, { claimHash: hash })
+      await refreshSoon()
+      return hash
+    },
+    [requireWallet, rememberTx, refreshSoon],
+  )
+
+  const fetchProof = useCallback((eventId) => eventApi.fetchProof(eventId, requireWallet()), [requireWallet])
+
+  // ---------------------------------------------------------------- organizer
+
   const createEvent = useCallback(
     async (form) => {
-      if (!isOrganizer) {
-        throw new Error('Organizer access required')
+      const address = requireWallet()
+      if (!isOrganizer) throw new Error('Ví này chưa được duyệt làm organizer.')
+      const config = await getConfig()
+      if (!config.checkInSignerAddress) throw new Error('Backend chưa có ví ký check-in.')
+
+      const cfg = {
+        registrationDeadline: BigInt(localToUnix(form.registrationDeadline)),
+        startTime: BigInt(toUnix(form.date, form.startTime)),
+        endTime: BigInt(toUnix(form.date, form.endTime)),
+        checkInStart: BigInt(localToUnix(form.checkInStart)),
+        checkInEnd: BigInt(localToUnix(form.checkInEnd)),
+        qrTtlSeconds: Number(form.qrTtlMinutes) * 60,
+        capacity: Number(form.capacity),
+        depositAmount: BigInt(Math.round(Number(form.depositUsdc) * 1_000_000)),
+        noShowRule: form.noShowRule,
+        fundWallet: getAddress(form.fundWallet || address),
+        checkInSigner: config.checkInSignerAddress,
       }
+      const { eventId, hash } = await chain.createEvent(address, cfg)
 
-      const event = await eventApi.createEventRequest(form)
-
-      setEvents((previous) => [
-        event,
-        ...previous,
-      ])
-
-      return event
+      // Sự kiện đã nằm trên contract. Lưu mô tả vào backend cần ký đăng nhập; lỗi thì sự kiện vẫn còn.
+      let metadataError = null
+      try {
+        await eventApi.saveMetadata(address, {
+          eventId,
+          title: form.title.trim(),
+          description: form.description.trim(),
+          location: form.venue.trim(),
+        })
+      } catch (error) {
+        console.error('Save metadata error:', error)
+        metadataError = chain.friendlyError(error)
+      }
+      await refreshSoon()
+      return { id: String(eventId), title: form.title.trim(), hash, metadataError }
     },
-    [isOrganizer]
+    [requireWallet, isOrganizer, refreshSoon],
   )
 
-  // Check in attendee: organizer only
-  const checkInAttendee = useCallback(
-    async (attendeeId) => {
-      if (!isOrganizer) {
-        throw new Error('Organizer access required')
-      }
-
-      const attendee = attendees.find(
-        (item) => item.id === attendeeId
-      )
-
-      if (!attendee) {
-        throw new Error('Attendee not found.')
-      }
-
-      const updated =
-        await eventApi.checkInRequest(attendee)
-
-      setAttendees((previous) =>
-        previous.map((item) =>
-          item.id === attendeeId ? updated : item
-        )
-      )
-    },
-    [attendees, isOrganizer]
+  /** Organizer đã nhìn thấy người thật ở cổng: xin backend ký bằng chứng check-in cho ví đó. */
+  const issueProof = useCallback(
+    (eventId, attendee) => eventApi.issueProof(requireWallet(), eventId, attendee),
+    [requireWallet],
   )
 
-  // Finalize event: organizer only
   const finalizeEvent = useCallback(
     async (eventId) => {
-      if (!isOrganizer) {
-        throw new Error('Organizer access required')
-      }
-
-      const eventAttendees = attendees.filter(
-        (item) => item.eventId === eventId
-      )
-
-      const finalized =
-        await eventApi.finalizeEventRequest(
-          eventAttendees
-        )
-
-      const finalizedById = new Map(
-        finalized.map((item) => [item.id, item])
-      )
-
-      setAttendees((previous) =>
-        previous.map(
-          (item) =>
-            finalizedById.get(item.id) ?? item
-        )
-      )
-
-      setEvents((previous) =>
-        previous.map((event) =>
-          event.id === eventId
-            ? { ...event, status: 'ended' }
-            : event
-        )
-      )
+      const { hash } = await chain.finalize(requireWallet(), eventId)
+      await refreshSoon()
+      return hash
     },
-    [attendees, isOrganizer]
+    [requireWallet, refreshSoon],
   )
 
   const value = useMemo(
@@ -260,20 +214,22 @@ export function DemoProvider({ children }) {
       events,
       attendees,
       wallet,
-
       isOrganizer,
       isRoleLoading,
-
       isConnecting,
       walletError,
       isLoading,
       loadError,
-
+      txByTicket,
+      refresh,
       connectWallet,
       disconnectWallet,
       registerForEvent,
+      checkIn,
+      claimShare,
+      fetchProof,
       createEvent,
-      checkInAttendee,
+      issueProof,
       finalizeEvent,
     }),
     [
@@ -286,30 +242,26 @@ export function DemoProvider({ children }) {
       walletError,
       isLoading,
       loadError,
+      txByTicket,
+      refresh,
       connectWallet,
       disconnectWallet,
       registerForEvent,
+      checkIn,
+      claimShare,
+      fetchProof,
       createEvent,
-      checkInAttendee,
+      issueProof,
       finalizeEvent,
-    ]
+    ],
   )
 
-  return (
-    <DemoContext.Provider value={value}>
-      {children}
-    </DemoContext.Provider>
-  )
+  return <DemoContext.Provider value={value}>{children}</DemoContext.Provider>
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function useDemo() {
   const context = useContext(DemoContext)
-
-  if (!context) {
-    throw new Error(
-      'useDemo must be used inside DemoProvider'
-    )
-  }
-
+  if (!context) throw new Error('useDemo must be used inside DemoProvider')
   return context
 }

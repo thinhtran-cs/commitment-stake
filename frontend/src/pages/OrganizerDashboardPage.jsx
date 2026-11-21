@@ -6,7 +6,8 @@ import AttendeeTable from '../components/organizer/AttendeeTable'
 import CheckInQrPanel from '../components/organizer/CheckInQrPanel'
 import CreateEventForm from '../components/organizer/CreateEventForm'
 import FinalizeCard from '../components/organizer/FinalizeCard'
-import { Card, DemoTag, EmptyState, inputClass } from '../components/ui'
+import { Card, DemoTag, EmptyState, TxLink, inputClass } from '../components/ui'
+import { friendlyError } from '../services/contracts'
 import { EVENT_STATUS_META } from '../constants'
 import { formatEventDate } from '../utils/format'
 
@@ -21,14 +22,18 @@ function DashboardSkeleton() {
 }
 
 export default function OrganizerDashboardPage() {
-  const { events, attendees, isLoading, loadError, createEvent, checkInAttendee, finalizeEvent } = useDemo()
+  const { events: allEvents, attendees, wallet, isLoading, loadError, createEvent, issueProof, finalizeEvent } = useDemo()
   const [tab, setTab] = useState('overview')
   const [selectedId, setSelectedId] = useState('')
   const [notice, setNotice] = useState(null)
+  const [proof, setProof] = useState(null)
 
   if (isLoading) return <DashboardSkeleton />
 
-  if (loadError || events.length === 0) {
+  // Mỗi organizer chỉ quản lý sự kiện do ví mình tạo.
+  const events = allEvents.filter((event) => event.organizerAddress.toLowerCase() === wallet?.address.toLowerCase())
+
+  if (loadError || (events.length === 0 && tab !== 'create')) {
     return (
       <EmptyState
         icon={LayoutDashboard}
@@ -49,26 +54,32 @@ export default function OrganizerDashboardPage() {
     )
   }
 
-  const selected = events.find((event) => event.id === selectedId) ?? events[0]
-  const eventAttendees = attendees.filter((attendee) => attendee.eventId === selected.id)
-  const isEnded = selected.status === 'ended'
+  const selected = events.find((event) => event.id === selectedId) ?? events[0] ?? null
+  const eventAttendees = selected ? attendees.filter((attendee) => attendee.eventId === selected.id) : []
+  const nowSec = Date.now() / 1000
+  const canIssue =
+    selected?.onchainStatus === 'OPEN' && nowSec >= selected.checkInStartUnix && nowSec <= selected.checkInEndUnix
 
+  // Nhân viên đã thấy người thật ở cổng: backend ký bằng chứng EIP-712 cho đúng ví đó.
   async function handleCheckIn(attendeeId) {
     setNotice(null)
+    const attendee = eventAttendees.find((item) => item.id === attendeeId)
     try {
-      await checkInAttendee(attendeeId)
-    } catch {
-      setNotice({ tone: 'error', text: 'Check-in could not be saved. Please try again.' })
+      setProof(await issueProof(selected.eventId, attendee.wallet))
+    } catch (error) {
+      console.error('Issue proof error:', error)
+      setNotice({ tone: 'error', text: friendlyError(error) })
     }
   }
 
   async function handleFinalize() {
     setNotice(null)
     try {
-      await finalizeEvent(selected.id)
-      setNotice({ tone: 'success', text: 'Event finalized. Refunds and forfeits are now recorded (demo).' })
-    } catch {
-      setNotice({ tone: 'error', text: 'Finalization failed. Please try again.' })
+      const hash = await finalizeEvent(selected.eventId)
+      setNotice({ tone: 'success', text: 'Event finalized on-chain. No-show deposits were settled.', hash })
+    } catch (error) {
+      console.error('Finalize error:', error)
+      setNotice({ tone: 'error', text: friendlyError(error) })
     }
   }
 
@@ -77,7 +88,13 @@ export default function OrganizerDashboardPage() {
     const event = await createEvent(form)
     setSelectedId(event.id)
     setTab('overview')
-    setNotice({ tone: 'success', text: `"${event.title}" is now open for registration (demo).` })
+    setNotice({
+      tone: event.metadataError ? 'error' : 'success',
+      text: event.metadataError
+        ? `Event #${event.id} was created on-chain, but its title/description could not be saved: ${event.metadataError}`
+        : `"${event.title}" (event #${event.id}) is now open for registration.`,
+      hash: event.hash,
+    })
   }
 
   return (
@@ -92,7 +109,7 @@ export default function OrganizerDashboardPage() {
           <p className="text-base text-slate-600">Manage registrations, check-in and finalization for your events.</p>
         </div>
 
-        {tab !== 'create' && (
+        {tab !== 'create' && selected && (
           <label className="w-full space-y-2 lg:w-80">
             <span className="block text-sm font-semibold text-navy-900">Event</span>
             <select
@@ -110,11 +127,16 @@ export default function OrganizerDashboardPage() {
         )}
       </section>
 
-      <Card className="flex flex-wrap items-center gap-x-6 gap-y-2 px-5 py-4 text-sm">
-        <span className="font-semibold text-navy-900">{selected.title}</span>
-        <span className="text-slate-600">{formatEventDate(selected.date)}</span>
-        <span className="text-slate-600">{selected.venue}</span>
-      </Card>
+      {selected && (
+        <Card className="flex flex-wrap items-center gap-x-6 gap-y-2 px-5 py-4 text-sm">
+          <span className="font-semibold text-navy-900">{selected.title}</span>
+          <span className="text-slate-600">{formatEventDate(selected.date)}</span>
+          <span className="text-slate-600">{selected.venue}</span>
+          <span className="text-slate-600">
+            Check-in {selected.checkInStart.slice(11, 16)}–{selected.checkInEnd.slice(11, 16)}
+          </span>
+        </Card>
+      )}
 
       <div role="tablist" aria-label="Dashboard sections" className="flex gap-1 overflow-x-auto rounded-2xl bg-white p-1.5 shadow-sm ring-1 ring-slate-200">
         {TABS.map((item) => {
@@ -145,20 +167,25 @@ export default function OrganizerDashboardPage() {
           }`}
         >
           {notice.text}
+          {notice.hash && (
+            <span className="mt-1 block">
+              <TxLink hash={notice.hash} />
+            </span>
+          )}
         </p>
       )}
 
-      {tab === 'overview' && (
+      {tab === 'overview' && selected && (
         <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
           <AnalyticsPanel event={selected} attendees={eventAttendees} />
-          <FinalizeCard event={selected} attendeeCount={eventAttendees.length} onFinalize={handleFinalize} />
+          <FinalizeCard key={selected.id} event={selected} attendeeCount={eventAttendees.length} onFinalize={handleFinalize} />
         </div>
       )}
 
-      {tab === 'checkin' && (
+      {tab === 'checkin' && selected && (
         <div className="grid gap-6 lg:grid-cols-[360px_1fr]">
-          <CheckInQrPanel key={selected.id} event={selected} />
-          <AttendeeTable attendees={eventAttendees} isEnded={isEnded} onCheckIn={handleCheckIn} />
+          <CheckInQrPanel key={selected.id} event={selected} proof={proof?.eventId === selected.eventId ? proof : null} canIssue={canIssue} />
+          <AttendeeTable attendees={eventAttendees} isEnded={!canIssue} onCheckIn={handleCheckIn} />
         </div>
       )}
 

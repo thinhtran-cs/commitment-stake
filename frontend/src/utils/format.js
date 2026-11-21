@@ -25,7 +25,7 @@ export function shortAddress(address) {
 }
 
 export function formatUsdc(amount) {
-  return `${Number(amount).toLocaleString('en-US')} USDC`
+  return `${Number(amount).toLocaleString('en-US')} mUSDC`
 }
 
 export function formatCountdown(ms) {

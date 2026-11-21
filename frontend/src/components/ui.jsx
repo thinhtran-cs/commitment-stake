@@ -46,8 +46,25 @@ export function Card({ className = '', ...props }) {
 export function DemoTag() {
   return (
     <Badge tone="warning" className="uppercase tracking-wide">
-      Demo data
+      Fuji testnet
     </Badge>
+  )
+}
+
+const EXPLORER_TX = 'https://explorer-test.avax.network/c-chain/tx/'
+
+/** Link tới giao dịch trên explorer Fuji. */
+export function TxLink({ hash, label = 'View transaction' }) {
+  if (!hash) return null
+  return (
+    <a
+      href={`${EXPLORER_TX}${hash}`}
+      target="_blank"
+      rel="noreferrer"
+      className="inline-flex items-center gap-1 break-all font-mono text-xs font-semibold text-emerald-700 underline-offset-2 hover:underline"
+    >
+      {label}: {hash.slice(0, 10)}…{hash.slice(-6)} ↗
+    </a>
   )
 }
 

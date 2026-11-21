@@ -2,6 +2,7 @@ export const EVENT_STATUS_META = {
   open: { label: 'Open', tone: 'success' },
   closed: { label: 'Closed', tone: 'warning' },
   ended: { label: 'Ended', tone: 'neutral' },
+  cancelled: { label: 'Cancelled', tone: 'danger' },
 }
 
 export const EVENT_FILTERS = ['all', 'open', 'closed', 'ended']
@@ -16,7 +17,8 @@ export const CHECK_IN_VALIDITY_OPTIONS = [
 ]
 
 export const REFUND_META = {
-  Pending: { label: 'Pending finalization', tone: 'warning' },
+  Pending: { label: 'Returned when you check in', tone: 'warning' },
   Refunded: { label: 'Refunded', tone: 'success' },
   Forfeited: { label: 'Forfeited (no-show)', tone: 'danger' },
+  Cancelled: { label: 'Event cancelled: refund available', tone: 'info' },
 }

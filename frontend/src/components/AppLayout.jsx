@@ -47,7 +47,7 @@ function mobileNavClass({ isActive }) {
 }
 
 export default function AppLayout() {
-  const { wallet, isOrganizer } = useDemo()
+  const { wallet, isOrganizer, isConnecting, connectWallet } = useDemo()
   const location = useLocation()
 
   // Only approved organizers see the Organizer menu.
@@ -59,8 +59,7 @@ export default function AppLayout() {
   return (
     <div className="min-h-screen">
       <div className="bg-navy-950 px-4 py-2 text-center text-xs font-semibold text-navy-100">
-        Demo preview: events, wallets and transactions are mock data.
-        Nothing is recorded on a blockchain.
+        Avalanche Fuji testnet demo: deposits use mUSDC test tokens with no real value.
       </div>
 
       <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
@@ -100,10 +99,15 @@ export default function AppLayout() {
               {shortAddress(wallet.address)}
             </span>
           ) : (
-            <span className="inline-flex items-center gap-2 rounded-full border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-500">
+            <button
+              type="button"
+              onClick={connectWallet}
+              disabled={isConnecting}
+              className="inline-flex items-center gap-2 rounded-full border border-slate-200 px-3 py-1.5 text-xs font-semibold text-navy-900 transition hover:border-emerald-300 hover:bg-emerald-50 disabled:opacity-60"
+            >
               <Wallet size={14} />
-              Not connected
-            </span>
+              {isConnecting ? 'Connecting...' : 'Connect wallet'}
+            </button>
           )}
         </div>
       </header>

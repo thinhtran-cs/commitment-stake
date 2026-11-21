@@ -6,7 +6,8 @@ import { formatUsdc } from '../../utils/format'
 export default function FinalizeCard({ event, attendeeCount, onFinalize }) {
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [isFinalizing, setIsFinalizing] = useState(false)
-  const isEnded = event.status === 'ended'
+  const isEnded = event.onchainStatus !== 'OPEN'
+  const checkInClosed = Date.now() / 1000 > event.checkInEndUnix
 
   async function handleConfirm() {
     setIsFinalizing(true)
@@ -31,24 +32,26 @@ export default function FinalizeCard({ event, attendeeCount, onFinalize }) {
       </div>
 
       <p className="text-sm leading-relaxed text-slate-600">
-        Finalizing releases refunds to checked-in attendees and forfeits deposits for no-shows. Each deposit is {formatUsdc(event.depositUsdc)}.
+        Checked-in attendees already got their {formatUsdc(event.depositUsdc)} back. Finalizing settles the no-show deposits:{' '}
+        {event.noShowRule === 'ATTENDEE_SPLIT' ? 'checked-in attendees can then claim an equal share.' : 'they go to the event fund wallet.'}
+        Anyone can finalize after check-in closes.
       </p>
 
       <p className="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-600">
-        {attendeeCount} registered attendees will be settled.
+        {attendeeCount} registered · {event.checkedInCount} checked in · {attendeeCount - event.checkedInCount} no-show.
       </p>
 
-      <Button className="w-full" variant="secondary" disabled={isEnded || attendeeCount === 0} onClick={() => setConfirmOpen(true)}>
-        {isEnded ? 'Event already finalized' : 'Finalize event'}
+      <Button className="w-full" variant="secondary" disabled={isEnded || !checkInClosed} onClick={() => setConfirmOpen(true)}>
+        {isEnded ? `Event ${event.onchainStatus.toLowerCase()}` : checkInClosed ? 'Finalize event' : 'Available after check-in closes'}
       </Button>
 
       <Modal open={confirmOpen} title="Finalize this event?" onClose={() => !isFinalizing && setConfirmOpen(false)}>
         <div className="space-y-5">
           <p className="text-sm leading-relaxed text-slate-600">
-            This settles every deposit for <span className="font-semibold text-navy-900">{event.title}</span>. Checked-in
-            attendees are refunded and no-shows are forfeited. The event cannot be reopened.
+            This settles the no-show deposits of <span className="font-semibold text-navy-900">{event.title}</span> on-chain.
+            It can only happen once and cannot be undone.
           </p>
-          <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Demo only: no funds are moved.</p>
+          <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Core will ask you to confirm one transaction.</p>
           <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
             <Button variant="secondary" onClick={() => setConfirmOpen(false)} disabled={isFinalizing}>
               Cancel

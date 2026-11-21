@@ -75,9 +75,9 @@ export default function AttendeeTable({ attendees, isEnded, onCheckIn }) {
                         variant="secondary"
                         className="px-3.5 py-2"
                         onClick={() => handleCheckIn(attendee.id)}
-                        disabled={isEnded || pendingId === attendee.id}
+                        disabled={isEnded || pendingId !== null || attendee.ticketStatus !== 'REGISTERED'}
                       >
-                        {pendingId === attendee.id ? 'Saving...' : 'Check in'}
+                        {pendingId === attendee.id ? 'Signing...' : 'Issue QR'}
                       </Button>
                     )}
                   </td>

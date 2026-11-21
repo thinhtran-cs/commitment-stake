@@ -19,26 +19,28 @@ export default function AnalyticsPanel({ event, attendees }) {
   const registered = attendees.length
   const checkedIn = attendees.filter((attendee) => attendee.checkedIn).length
   const checkInRate = registered ? Math.round((checkedIn / registered) * 100) : 0
-  const depositsHeld = attendees.reduce((sum, attendee) => sum + attendee.depositUsdc, 0)
+  const depositsHeld = attendees
+    .filter((attendee) => attendee.refundStatus !== 'Refunded')
+    .reduce((sum, attendee) => sum + attendee.depositUsdc, 0)
   const refunded = attendees
     .filter((attendee) => attendee.refundStatus === 'Refunded')
     .reduce((sum, attendee) => sum + attendee.depositUsdc, 0)
   const forfeited = attendees
     .filter((attendee) => attendee.refundStatus === 'Forfeited')
     .reduce((sum, attendee) => sum + attendee.depositUsdc, 0)
-  const isEnded = event.status === 'ended'
+  const isEnded = event.onchainStatus === 'FINALIZED'
 
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
         <StatTile icon={Users} label="Registered" value={registered} hint={`${event.capacity} seat capacity`} />
         <StatTile icon={BarChart3} label="Checked in" value={checkedIn} hint={`${checkInRate}% check-in rate`} />
-        <StatTile icon={Coins} label="Deposits held" value={formatUsdc(depositsHeld)} hint="Demo amount" />
+        <StatTile icon={Coins} label="Deposits held" value={formatUsdc(depositsHeld)} hint="Still in the contract" />
         <StatTile
           icon={Coins}
-          label={isEnded ? 'Forfeited' : 'Refunds pending'}
-          value={isEnded ? formatUsdc(forfeited) : formatUsdc(depositsHeld - refunded)}
-          hint={isEnded ? `${formatUsdc(refunded)} refunded` : 'Released at finalization'}
+          label={isEnded ? 'Forfeited' : 'Refunded'}
+          value={isEnded ? formatUsdc(forfeited) : formatUsdc(refunded)}
+          hint={isEnded ? `${formatUsdc(refunded)} refunded at check-in` : 'Returned at check-in'}
         />
       </div>
 

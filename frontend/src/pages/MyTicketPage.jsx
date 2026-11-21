@@ -18,12 +18,12 @@ export default function MyTicketPage() {
       <EmptyState
         icon={Wallet}
         title="Connect your wallet"
-        description="Your tickets, deposit status and refunds appear here once a demo wallet is connected."
+        description="Your tickets, deposit status and refunds appear here once your wallet is connected."
         action={
           <div className="flex flex-col items-center gap-3">
             <Button onClick={connectWallet} disabled={isConnecting}>
               <Wallet size={18} />
-              {isConnecting ? 'Connecting wallet...' : 'Connect demo wallet'}
+              {isConnecting ? 'Connecting wallet...' : 'Connect wallet'}
             </Button>
             {walletError && (
               <p role="alert" className="text-sm font-medium text-rose-700">

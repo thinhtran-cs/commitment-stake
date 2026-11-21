@@ -7,6 +7,7 @@ import EventDetailsPage from './pages/EventDetailsPage'
 import MyTicketPage from './pages/MyTicketPage'
 import OrganizerDashboardPage from './pages/OrganizerDashboardPage'
 import RequireOrganizer from './components/RequireOrganizer'
+import CheckInPage from './pages/CheckInPage'
 
 export default function App() {
   return (
@@ -22,6 +23,8 @@ export default function App() {
             />
 
             <Route path="tickets" element={<MyTicketPage />} />
+
+            <Route path="checkin" element={<CheckInPage />} />
 
             <Route
               path="organizer"

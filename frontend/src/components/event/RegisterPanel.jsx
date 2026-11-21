@@ -4,6 +4,7 @@ import { Coins, ShieldCheck, Ticket, Wallet } from 'lucide-react'
 import { Badge, Button, Card, Modal } from '../ui'
 import { formatUsdc, shortAddress } from '../../utils/format'
 import { NETWORK } from '../../services/blockchainService'
+import { friendlyError } from '../../services/contracts'
 
 export default function RegisterPanel({
   event,
@@ -29,8 +30,9 @@ export default function RegisterPanel({
     try {
       await onRegister(event)
       navigate('/tickets')
-    } catch {
-      setSubmitError('The registration could not be completed. Please try again.')
+    } catch (error) {
+      console.error('Register error:', error)
+      setSubmitError(friendlyError(error))
       setIsSubmitting(false)
     }
   }
@@ -83,7 +85,7 @@ export default function RegisterPanel({
               <p className="text-sm font-semibold text-navy-900">
                 {wallet ? shortAddress(wallet.address) : 'No wallet connected'}
               </p>
-              <p className="text-xs text-slate-500">{NETWORK.name} (demo)</p>
+              <p className="text-xs text-slate-500">{NETWORK.name}</p>
             </div>
           </div>
           {wallet && <Badge tone="success">Connected</Badge>}
@@ -127,7 +129,7 @@ export default function RegisterPanel({
           </div>
 
           <p className="rounded-xl bg-amber-50 p-3 text-sm leading-relaxed text-amber-900">
-            Demo only: no USDC is transferred and no blockchain transaction is sent.
+            Core will ask you to confirm up to two transactions: <b>approve</b> (let the contract take the deposit) and <b>register</b>. Fees are paid in test AVAX.
           </p>
 
           {submitError && (
@@ -141,7 +143,7 @@ export default function RegisterPanel({
               Cancel
             </Button>
             <Button onClick={handleConfirm} disabled={isSubmitting}>
-              {isSubmitting ? 'Processing demo deposit...' : 'Confirm and register'}
+              {isSubmitting ? 'Waiting for wallet and network...' : 'Confirm and register'}
             </Button>
           </div>
         </div>

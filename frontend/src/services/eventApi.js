@@ -1,144 +1,110 @@
-import { getEvents } from './backendApi'
-import { login, getMe } from './backendApi'
-import { signMessage } from './blockchainService'
-// Demo API layer.
-// Replace these functions with FastAPI requests later.
+// Lấy dữ liệu sự kiện từ backend (metadata + số liệu backend đọc từ contract)
+// và đổi sang dạng các component đang dùng.
 
 import {
-  BANNER_POOL,
-  DEMO_ATTENDEES,
-  DEMO_EVENTS,
-  DEMO_WALLET,
-} from '../data/mockData'
+  getAttendees,
+  getCheckInStatus,
+  getEvents,
+  getSession,
+  issueCheckIn,
+  login,
+  saveEventMetadata,
+} from './backendApi'
+import { signMessage } from './blockchainService'
+import { BANNER_POOL } from '../data/mockData'
+import { shortAddress } from '../utils/format'
 
-import { wait } from '../utils/wait'
+// Giờ trong chuỗi ISO của backend đã theo múi giờ +07:00: "2026-11-21T19:30:00+07:00".
+const datePart = (iso) => iso.slice(0, 10)
+const timePart = (iso) => iso.slice(11, 16)
 
-// Fetch events
-
-export async function fetchEvents() {
-  const backendEvents = await getEvents()
-
-  return backendEvents.map((event) => ({
+function toEvent(event) {
+  return {
     id: String(event.eventId),
-    title: event.title || `Event #${event.eventId}`,
-    category: 'Workshop',
-    description: event.description || '',
-    date: event.startTime.slice(0, 10),
-    startTime: event.startTime.slice(11, 16),
-    endTime: event.endTime.slice(11, 16),
-    venue: event.location || 'To be announced',
-    organizer: {
-      name: event.organizer,
-    },
-    capacity: event.capacity,
-    depositUsdc: Number(event.depositAmount),
-    status:
-      event.displayStatus === 'cancelled'
-        ? 'ended'
-        : event.displayStatus,
-    banner: event.bannerUrl || BANNER_POOL[0],
-
-    // Keep blockchain information for later integration
     eventId: event.eventId,
-    depositAmountRaw: event.depositAmountRaw,
+    title: event.title,
+    hasMetadata: event.hasMetadata,
+    category: 'Workshop',
+    description: event.description,
+    date: datePart(event.startTime),
+    startTime: timePart(event.startTime),
+    endTime: timePart(event.endTime),
+    venue: event.location || 'Chưa có địa điểm',
+    organizer: { name: shortAddress(event.organizer) },
     organizerAddress: event.organizer,
+    fundWallet: event.fundWallet,
+    capacity: event.capacity,
+    seatsLeft: event.seatsLeft,
+    depositUsdc: Number(event.depositAmount),
+    depositAmountRaw: event.depositAmountRaw,
+    noShowRule: event.noShowRule,
+    qrTtlSeconds: event.qrTtlSeconds,
+    status: event.displayStatus, // open | closed | ended | cancelled (để hiển thị)
+    onchainStatus: event.status, // OPEN | FINALIZED | CANCELLED (trên contract)
     registeredCount: event.registeredCount,
+    checkedInCount: event.checkedInCount,
+    registrationDeadline: event.registrationDeadline,
+    checkInStart: event.checkInStart,
+    checkInEnd: event.checkInEnd,
     checkInStartUnix: event.checkInStartUnix,
     checkInEndUnix: event.checkInEndUnix,
-  }))
-}
-
-
-// Fetch attendees
-export async function fetchAttendees() {
-  await wait(300)
-  return structuredClone(DEMO_ATTENDEES)
-}
-
-// Create event
-export async function createEventRequest(form) {
-  await wait(900)
-
-  return {
-    id: `evt-${Date.now()}`,
-    title: form.title.trim(),
-    category: form.category,
-    description: form.description.trim(),
-    date: form.date,
-    startTime: form.startTime,
-    endTime: form.endTime,
-    venue: form.venue.trim(),
-    organizer: {
-      name: form.organizerName.trim(),
-    },
-    capacity: Number(form.capacity),
-    depositUsdc: Number(form.depositUsdc),
-    status: 'open',
-    banner:
-      BANNER_POOL[
-        Math.floor(Math.random() * BANNER_POOL.length)
-      ],
+    banner: event.bannerUrl || BANNER_POOL[event.eventId % BANNER_POOL.length],
   }
 }
 
-// Register attendee
-export async function registerRequest({
-  event,
-  wallet,
-  deposit,
-}) {
-  await wait(700)
+function refundStatus(ticketStatus, event) {
+  if (ticketStatus === 'CHECKED_IN' || ticketStatus === 'CANCEL_REFUNDED') return 'Refunded'
+  if (event.onchainStatus === 'FINALIZED') return 'Forfeited'
+  if (event.onchainStatus === 'CANCELLED') return 'Cancelled'
+  return 'Pending'
+}
 
+function toAttendee(row, event) {
   return {
-    id: `att-${Date.now()}`,
+    id: `${event.id}:${row.address.toLowerCase()}`,
     eventId: event.id,
-    name: 'You (demo)',
-    wallet: wallet.address,
+    name: shortAddress(row.address),
+    wallet: row.address,
     depositUsdc: event.depositUsdc,
     depositStatus: 'Deposited',
-    checkedIn: false,
-    refundStatus: 'Pending',
-    txHash: deposit.txHash,
+    ticketStatus: row.status,
+    checkedIn: row.status === 'CHECKED_IN',
+    claimed: row.claimed,
+    refundStatus: refundStatus(row.status, event),
   }
 }
 
-// Check in attendee
-export async function checkInRequest(attendee) {
-  await wait(500)
-
-  return {
-    ...attendee,
-    checkedIn: true,
-  }
+/** Sự kiện mới nhất trước. */
+export async function fetchEvents() {
+  return (await getEvents()).map(toEvent)
 }
 
-// Finalize event
-export async function finalizeEventRequest(
-  eventAttendees
-) {
-  await wait(1000)
-
-  return eventAttendees.map((attendee) => ({
-    ...attendee,
-    refundStatus: attendee.checkedIn
-      ? 'Refunded'
-      : 'Forfeited',
-  }))
-}
-
-
-export async function fetchOrganizerAccess(walletAddress) {
-  if (!walletAddress) return false
-
-  // Authenticate wallet ownership with FastAPI.
-  await login(walletAddress, (message) =>
-    signMessage(message, walletAddress)
+/** Danh sách ví đã đăng ký của mọi sự kiện (dữ liệu on-chain, công khai). */
+export async function fetchAttendees(events) {
+  const lists = await Promise.all(
+    events.map(async (event) => (await getAttendees(event.eventId)).map((row) => toAttendee(row, event))),
   )
+  return lists.flat()
+}
 
-  // Backend checks organizer permission.
-  const user = await getMe(walletAddress)
+/** Đăng nhập backend bằng chữ ký ví, chỉ khi chưa có phiên còn hạn. */
+export async function ensureLogin(address) {
+  if (getSession(address)) return
+  await login(address, (message) => signMessage(message, address))
+}
 
-  console.log('Organizer permission:', user)
+export async function saveMetadata(address, metadata) {
+  await ensureLogin(address)
+  return saveEventMetadata(address, metadata)
+}
 
-  return Boolean(user.isOrganizer)
+/** Organizer xin bằng chứng check-in (chữ ký EIP-712) cho một attendee đang đứng ở cổng. */
+export async function issueProof(address, eventId, attendee) {
+  await ensureLogin(address)
+  return issueCheckIn(address, eventId, attendee)
+}
+
+/** Attendee lấy lại bằng chứng còn hạn (nút dự phòng khi không quét được QR). */
+export async function fetchProof(eventId, attendee) {
+  return (await getCheckInStatus(eventId, attendee)).proof
 }
