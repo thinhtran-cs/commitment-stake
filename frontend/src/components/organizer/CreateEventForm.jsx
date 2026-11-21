@@ -15,10 +15,12 @@ function demoSchedule() {
   const at = (minutes) => new Date(Date.now() + minutes * 60_000)
   const start = at(12)
   const end = at(75)
+  // Ô ngày chỉ có một ngày: giờ kết thúc sang ngày hôm sau thì kẹp về 23:59 cùng ngày.
+  const sameDay = toLocalInput(end).slice(0, 10) === toLocalInput(start).slice(0, 10)
   return {
     date: toLocalInput(start).slice(0, 10),
     startTime: toLocalInput(start).slice(11),
-    endTime: toLocalInput(end).slice(11),
+    endTime: sameDay ? toLocalInput(end).slice(11) : '23:59',
     registrationDeadline: toLocalInput(at(12)),
     checkInStart: toLocalInput(at(1)),
     checkInEnd: toLocalInput(at(15)),

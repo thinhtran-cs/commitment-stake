@@ -50,7 +50,7 @@ export default function MyTicketPage() {
         </div>
         <h1 className="text-3xl sm:text-4xl">My ticket</h1>
         <p className="max-w-2xl text-base leading-relaxed text-slate-600">
-          Show your code at check-in. Your deposit status and refund update as the event progresses.
+          At the door, the organizer verifies you and issues a QR for your wallet. Your deposit, check-in and refund are read live from the contract.
         </p>
       </section>
 

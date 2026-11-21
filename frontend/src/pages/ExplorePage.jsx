@@ -54,7 +54,7 @@ export default function ExplorePage() {
           </div>
           <h1 className="text-3xl sm:text-4xl">Explore events</h1>
           <p className="max-w-2xl text-base leading-relaxed text-slate-600">
-            Reserve a seat in campus workshops with a refundable USDC deposit. Attend, check in, and your deposit comes back.
+            Reserve a seat in campus workshops with a refundable mUSDC deposit. Attend, check in, and your deposit comes back.
           </p>
         </div>
       </section>

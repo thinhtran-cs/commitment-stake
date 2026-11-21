@@ -107,7 +107,7 @@ export default function RegisterPanel({
         </li>
         <li className="flex gap-2.5">
           <Coins size={16} className="mt-0.5 shrink-0 text-emerald-600" />
-          Missed events forfeit the deposit to the event pool.
+          If you miss check-in, your deposit goes to the no-show pool.
         </li>
       </ul>
 

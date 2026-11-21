@@ -4,19 +4,19 @@ import { formatUsdc } from '../../utils/format'
 const STEPS = [
   {
     title: 'Stake when you register',
-    body: 'Your deposit is locked when you register for the event.',
+    body: 'Your deposit is locked in the smart contract when you register.',
   },
   {
-    title: 'Check in at the door',
-    body: 'Scan your ticket QR code with the organizer during the check-in window.',
+    title: 'Get verified at the door',
+    body: 'During the check-in window, staff confirm you are there and show a QR code signed for your wallet only.',
   },
   {
-    title: 'Refund after attendance',
-    body: 'Checked-in attendees get their deposit back when the organizer finalizes the event.',
+    title: 'Refund right away',
+    body: 'Scanning it sends a check-in transaction that returns your full deposit immediately.',
   },
   {
-    title: 'No-shows forfeit',
-    body: 'If you do not check in, the deposit is forfeited at finalization.',
+    title: 'No-shows are settled after check-in closes',
+    body: 'Unclaimed deposits are either split among attendees who checked in or sent to the published event fund, as set when the event was created.',
   },
 ]
 

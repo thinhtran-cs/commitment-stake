@@ -45,6 +45,17 @@ export async function connectWallet() {
   return { address: accounts[0], network: NETWORK.name }
 }
 
+/** Ví đã cho phép trang này từ trước và đang ở Fuji: trả về tài khoản, không hỏi gì người dùng. */
+export async function restoreWallet() {
+  const provider = getCoreProvider()
+  const [accounts, chainId] = await Promise.all([
+    provider.request({ method: 'eth_accounts' }),
+    provider.request({ method: 'eth_chainId' }),
+  ])
+  if (!accounts?.length || Number.parseInt(chainId, 16) !== NETWORK.chainId) return null
+  return { address: accounts[0], network: NETWORK.name }
+}
+
 /** Gọi lại khi người dùng đổi tài khoản hoặc đổi mạng trong ví. Trả về hàm hủy đăng ký. */
 export function watchWallet({ onAccounts, onChain }) {
   let provider

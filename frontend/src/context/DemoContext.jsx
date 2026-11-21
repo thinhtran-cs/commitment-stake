@@ -1,7 +1,7 @@
 // Trạng thái chung của app: sự kiện, người tham dự, ví đang kết nối và các thao tác on-chain.
 // Dữ liệu đọc từ backend (gộp metadata với số liệu contract); giao dịch gửi thẳng tới contract qua ví.
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { getAddress } from 'viem'
 import * as blockchain from '../services/blockchainService'
 import * as chain from '../services/contracts'
@@ -13,6 +13,8 @@ const DemoContext = createContext(null)
 
 // Backend lưu tạm số liệu contract khoảng 3 giây: chờ một chút rồi mới tải lại sau giao dịch.
 const REFRESH_DELAY_MS = 3500
+// Tải lại định kỳ: thấy thao tác của ví khác, và các nút theo giờ (cấp QR, finalize) tự mở đúng lúc.
+const POLL_MS = 15_000
 
 const toUnix = (date, time) => Math.floor(new Date(`${date}T${time}`).getTime() / 1000)
 const localToUnix = (value) => Math.floor(new Date(value).getTime() / 1000)
@@ -21,6 +23,7 @@ export function DemoProvider({ children }) {
   const [events, setEvents] = useState([])
   const [attendees, setAttendees] = useState([])
   const [wallet, setWallet] = useState(null)
+  const [isRestoring, setIsRestoring] = useState(true)
   const [isConnecting, setIsConnecting] = useState(false)
   const [walletError, setWalletError] = useState(null)
   const [roleResult, setRoleResult] = useState({ address: null, allowed: false })
@@ -29,6 +32,8 @@ export function DemoProvider({ children }) {
   // Tx hash các thao tác của ví này trong phiên, theo `${eventId}:${địa chỉ}`.
   const [txByTicket, setTxByTicket] = useState({})
 
+  const hasLoaded = useRef(false)
+
   const refresh = useCallback(async () => {
     try {
       const eventList = await eventApi.fetchEvents()
@@ -36,9 +41,11 @@ export function DemoProvider({ children }) {
       setEvents(eventList)
       setAttendees(attendeeList)
       setLoadError(null)
+      hasLoaded.current = true
     } catch (error) {
       console.error('Load events error:', error)
-      setLoadError('Không tải được danh sách sự kiện. Hãy tải lại trang.')
+      // Đã có dữ liệu thì giữ nguyên; lần tải định kỳ sau sẽ thử lại.
+      if (!hasLoaded.current) setLoadError('Không tải được danh sách sự kiện. Hãy tải lại trang.')
     } finally {
       setIsLoading(false)
     }
@@ -48,7 +55,18 @@ export function DemoProvider({ children }) {
 
   useEffect(() => {
     refresh()
+    const timer = setInterval(refresh, POLL_MS)
+    return () => clearInterval(timer)
   }, [refresh])
+
+  // Tải lại trang thì nối lại ví đã cho phép trước đó (eth_accounts không bật cửa sổ hỏi).
+  useEffect(() => {
+    blockchain
+      .restoreWallet()
+      .then((restored) => restored && setWallet({ ...restored, address: getAddress(restored.address) }))
+      .catch(() => {})
+      .finally(() => setIsRestoring(false))
+  }, [])
 
   // Ví đổi tài khoản thì app đổi theo; đổi sang mạng khác thì ngắt kết nối.
   useEffect(
@@ -214,6 +232,7 @@ export function DemoProvider({ children }) {
       events,
       attendees,
       wallet,
+      isRestoring,
       isOrganizer,
       isRoleLoading,
       isConnecting,
@@ -236,6 +255,7 @@ export function DemoProvider({ children }) {
       events,
       attendees,
       wallet,
+      isRestoring,
       isOrganizer,
       isRoleLoading,
       isConnecting,

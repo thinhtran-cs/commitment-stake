@@ -7,7 +7,15 @@ import { useDemo } from '../context/DemoContext'
 // Backend and smart contract must enforce real permissions.
 
 export default function RequireOrganizer({ children }) {
-  const { wallet, isOrganizer, isRoleLoading } = useDemo()
+  const { wallet, isRestoring, isOrganizer, isRoleLoading } = useDemo()
+
+  if (isRestoring) {
+    return (
+      <p className="py-16 text-center text-slate-600" role="status">
+        Connecting wallet...
+      </p>
+    )
+  }
 
   if (!wallet) {
     return <Navigate to="/" replace />
