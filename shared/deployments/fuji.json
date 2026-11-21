@@ -4,14 +4,14 @@
   "explorer": "https://explorer-test.avax.network/c-chain",
   "contracts": {
     "MockUSDC": {
-      "address": null,
-      "deployBlock": null,
-      "deployTx": null
+      "address": "0xcAE31f188DFA760f32Fb2CF03cc99Ebac9b2e867",
+      "deployBlock": 61401811,
+      "deployTx": "0x6959d889b2f6af8a83dfedcf3e2640246f4c959324a3bc978888fb111a35d05d"
     },
     "CommitmentPool": {
-      "address": null,
-      "deployBlock": null,
-      "deployTx": null
+      "address": "0x6729ED19F1871805b9b787BAe1218E51D372501a",
+      "deployBlock": 61401811,
+      "deployTx": "0xd60ab8a0292c415269c9f3e055599653bd536d7d72b1e10f3178754a47e6fee0"
     }
   }
 }
