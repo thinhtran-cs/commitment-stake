@@ -1,4 +1,6 @@
-
+import { getEvents } from './backendApi'
+import { login, getMe } from './backendApi'
+import { signMessage } from './blockchainService'
 // Demo API layer.
 // Replace these functions with FastAPI requests later.
 
@@ -12,10 +14,40 @@ import {
 import { wait } from '../utils/wait'
 
 // Fetch events
+
 export async function fetchEvents() {
-  await wait(400)
-  return structuredClone(DEMO_EVENTS)
+  const backendEvents = await getEvents()
+
+  return backendEvents.map((event) => ({
+    id: String(event.eventId),
+    title: event.title || `Event #${event.eventId}`,
+    category: 'Workshop',
+    description: event.description || '',
+    date: event.startTime.slice(0, 10),
+    startTime: event.startTime.slice(11, 16),
+    endTime: event.endTime.slice(11, 16),
+    venue: event.location || 'To be announced',
+    organizer: {
+      name: event.organizer,
+    },
+    capacity: event.capacity,
+    depositUsdc: Number(event.depositAmount),
+    status:
+      event.displayStatus === 'cancelled'
+        ? 'ended'
+        : event.displayStatus,
+    banner: event.bannerUrl || BANNER_POOL[0],
+
+    // Keep blockchain information for later integration
+    eventId: event.eventId,
+    depositAmountRaw: event.depositAmountRaw,
+    organizerAddress: event.organizer,
+    registeredCount: event.registeredCount,
+    checkInStartUnix: event.checkInStartUnix,
+    checkInEndUnix: event.checkInEndUnix,
+  }))
 }
+
 
 // Fetch attendees
 export async function fetchAttendees() {
@@ -94,21 +126,19 @@ export async function finalizeEventRequest(
   }))
 }
 
-// Demo organizer permission check.
-//
-// Only the predefined demo wallet is approved.
-// This is NOT real authorization.
-// FastAPI must validate signed wallet ownership
-// and check a server-side organizer allowlist.
 
-export async function fetchOrganizerAccess(
-  walletAddress
-) {
-  await wait(250)
+export async function fetchOrganizerAccess(walletAddress) {
+  if (!walletAddress) return false
 
-  return (
-    typeof walletAddress === 'string' &&
-    walletAddress.toLowerCase() ===
-      DEMO_WALLET.toLowerCase()
+  // Authenticate wallet ownership with FastAPI.
+  await login(walletAddress, (message) =>
+    signMessage(message, walletAddress)
   )
+
+  // Backend checks organizer permission.
+  const user = await getMe(walletAddress)
+
+  console.log('Organizer permission:', user)
+
+  return Boolean(user.isOrganizer)
 }
