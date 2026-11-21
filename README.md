@@ -9,7 +9,7 @@
 
 | Mục | Link |
 |---|---|
-| Demo website | _đang cập nhật_ |
+| Demo website | https://commitment-stake.onrender.com |
 | Backend API | https://commitment-stake-api.onrender.com ([`/docs`](https://commitment-stake-api.onrender.com/docs)) |
 | Contract `CommitmentPool` (Fuji) | [`0x6729ED19F1871805b9b787BAe1218E51D372501a`](https://explorer-test.avax.network/c-chain/address/0x6729ED19F1871805b9b787BAe1218E51D372501a) |
 | Contract `MockUSDC` (Fuji) | [`0xcAE31f188DFA760f32Fb2CF03cc99Ebac9b2e867`](https://explorer-test.avax.network/c-chain/address/0xcAE31f188DFA760f32Fb2CF03cc99Ebac9b2e867) |
@@ -96,7 +96,7 @@ Mỗi phần có file cấu hình mẫu riêng (`contracts/.env.example`, `backe
 1. Cài [Core Wallet](https://core.app/), bật **Testnet Mode**.
 2. Lấy test AVAX để trả phí giao dịch: [faucet Builder Hub](https://build.avax.network/console/primary-network/faucet) (chọn C-Chain) hoặc [faucet team1vn](https://team1vn.xyz/faucet.html).
 3. Lấy mUSDC: hàm `faucet()` của MockUSDC cho mỗi ví 10 mUSDC, 24 giờ một lần. Trong Core, thêm token tùy chỉnh `0xcAE31f188DFA760f32Fb2CF03cc99Ebac9b2e867` để thấy số dư.
-4. Vào website, chọn một sự kiện demo, đặt cọc và check-in như một attendee.
+4. Vào [website](https://commitment-stake.onrender.com), bấm **Connect wallet**, chọn một sự kiện đang mở và đặt cọc như một attendee. Lần mở đầu có thể chờ khoảng 1 phút vì backend gói miễn phí đang "ngủ".
 
 Chỉ ví đã được duyệt mới tạo được sự kiện. Muốn tự thử cả phía Organizer, hãy deploy một bản contract riêng theo [`contracts/README.md`](contracts/README.md): ví deploy là Admin và tự duyệt mình được.
 

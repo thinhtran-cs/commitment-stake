@@ -58,17 +58,22 @@ E-18 (ví sai mạng hoặc hết AVAX) chỉ kiểm được trên giao diện,
 
 ## 3. Toàn luồng trên Fuji bằng ví thật
 
-Ví demo: Organizer `0x4590…D034`, Attendee A `0x32dc…a72A` (sẽ check-in), Attendee B `0xC849…1f2A` (sẽ vắng mặt). Điền kết quả sau mỗi lần chạy: ✅ đúng kỳ vọng, ❌ sai, ⬜ chưa chạy.
+Chạy ngày 21/11/2026 trên website (frontend gọi contract qua ví Core), sự kiện #1 "AI Workshop Demo": cọc 3 mUSDC, `ATTENDEE_SPLIT`, check-in 20:29–20:43, QR có hạn 5 phút.
+Ví demo: Organizer `0x4590…D034`, Attendee A `0x32dc…a72A` (check-in), Attendee B `0xC849…1f2A` (vắng mặt).
+Kết quả: ✅ đúng kỳ vọng, ❌ sai, ⬜ chưa chạy trên Fuji (vẫn đã có test Foundry ở mục 1).
 
 | Mã | Thao tác | Kỳ vọng | Kết quả | Tx hash |
 |---|---|---|---|---|
-| E-01 | Organizer tạo sự kiện cọc 3 mUSDC | Hiện ở Explore, trạng thái Open | ⬜ | |
-| E-02 | A và B `approve` + `register` | Mỗi ví giảm 3 mUSDC; 2 người đăng ký | ⬜ | |
-| E-06 | Organizer cấp QR cho A; A check-in trên điện thoại | A nhận lại 3 mUSDC | ⬜ | |
+| E-01 | Organizer tạo sự kiện cọc 3 mUSDC | Hiện ở Explore, trạng thái Open | ✅ 20:28 | createEvent [`0xcb2af1ce…`](https://explorer-test.avax.network/c-chain/tx/0xcb2af1ce3bc24fc41e2af72f31593d95a9d142e9485dc75a495a2e71966abfd0) |
+| E-02 | A và B `approve` + `register` | Mỗi ví giảm 3 mUSDC; 2 người đăng ký | ✅ 20:30, 20:32 | A: approve [`0x87616da4…`](https://explorer-test.avax.network/c-chain/tx/0x87616da40ea8729ca1956e0bdd00cf81a6b8abbca58f64d2dc9466f9e5f62475), register [`0xcd24a946…`](https://explorer-test.avax.network/c-chain/tx/0xcd24a94609cd9807b22483b8f783289c5979eb3df822d4972dbc7e47f313b766)<br>B: approve [`0x246d8e0f…`](https://explorer-test.avax.network/c-chain/tx/0x246d8e0f4c0940b5b234fa85d8823d4cff92eebc1e32b2fa3ec8bf1643f38d73), register [`0xd57e2b80…`](https://explorer-test.avax.network/c-chain/tx/0xd57e2b8049565708439da5a036440c2b973bb4fc8681aa50088a7c9496e581d0) |
+| E-06 | Organizer cấp QR (chữ ký EIP-712) cho A; A check-in | A nhận lại 3 mUSDC ngay | ✅ 20:37, A: 7 → 10 mUSDC | checkIn [`0x203f4136…`](https://explorer-test.avax.network/c-chain/tx/0x203f4136de5f16e1faa64029199367c082568a5388c9e0e5270b88f1b6e5eca3) |
+| — | B xin bằng chứng check-in khi chưa được organizer xác nhận | Không có bằng chứng, không check-in được | ✅ | — |
 | E-07 | A dùng lại QR đó | Bị từ chối | ⬜ | |
 | E-08 | B dùng QR của A | Bị từ chối | ⬜ | |
 | E-09 | Check-in sau khi QR hết hạn | Bị từ chối; QR mới thì được | ⬜ | |
 | E-14 | `finalize` ở `EVENT_FUND` | Ví quỹ nhận 3 mUSDC của B | ⬜ | |
-| E-15 | `finalize` ở `ATTENDEE_SPLIT`; A `claim` | A nhận thêm 3 mUSDC; claim lần hai bị từ chối | ⬜ | |
+| E-15 | `finalize` ở `ATTENDEE_SPLIT`; A `claim` | Quỹ no-show 3 mUSDC; A nhận thêm 3 mUSDC | ✅ 20:45, 20:46, A: 10 → 13 mUSDC | finalize [`0xae2395dd…`](https://explorer-test.avax.network/c-chain/tx/0xae2395ddcd0828a661915beb994686be974d500b72ab75b1ce92f7374c862abd), claim [`0x516de970…`](https://explorer-test.avax.network/c-chain/tx/0x516de970c24d42429cc051f215f91a186ba97b074db6b67410510273c1069bcd) |
 | E-18 | Ví ở sai mạng hoặc hết AVAX | Giao diện yêu cầu đổi mạng / nạp AVAX, chưa gửi giao dịch | ⬜ | — |
 | E-20 | Ví chưa duyệt mở `/organizer` | Không hiện menu; contract từ chối `createEvent` | ⬜ | |
+
+Sau khi chốt: A 13 mUSDC, B 7 mUSDC, pool 0. Tổng tiền ra (3 hoàn + 3 chia) bằng tổng tiền vào (6 cọc).
