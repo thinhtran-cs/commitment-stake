@@ -30,7 +30,7 @@ backend/
 
 ## Cài và chạy
 
-Cần Python **3.11+**.
+Cần Python **3.12**.
 
 ```bash
 cd backend
@@ -47,14 +47,14 @@ pytest
 
 | Chế độ | Khi nào | Dữ liệu |
 |---|---|---|
-| `mock` | Chưa có địa chỉ `CommitmentPool` trong `shared/deployments/fuji.json` (mặc định hiện nay) | 3 sự kiện **giả** trong bộ nhớ: một sự kiện đang mở check-in, một sự kiện đang mở đăng ký, một sự kiện đã chốt. Khởi động lại để làm mới giờ. |
-| `rpc` | Đã có địa chỉ `CommitmentPool` | Đọc contract thật trên Fuji |
+| `mock` | Chưa có địa chỉ `CommitmentPool` trong `shared/deployments/fuji.json` | 3 sự kiện **giả** trong bộ nhớ: một sự kiện đang mở check-in, một sự kiện đang mở đăng ký, một sự kiện đã chốt. Khởi động lại để làm mới giờ. |
+| `rpc` | Đã có địa chỉ `CommitmentPool` (**hiện tại**) | Đọc contract thật trên Fuji |
 
-`CHAIN_MODE=auto` (mặc định) tự chọn. `GET /health` và `GET /config` cho biết đang ở chế độ nào. Ở chế độ mock, đặt `MOCK_ORGANIZERS=<địa chỉ ví>` để ví thật của cậu được coi là organizer của các sự kiện mẫu.
+`CHAIN_MODE=auto` (mặc định) tự chọn. `GET /health` và `GET /config` cho biết đang ở chế độ nào. Ở chế độ mock, đặt `MOCK_ORGANIZERS=<địa chỉ ví>` để một ví thật được coi là organizer của các sự kiện mẫu.
 
-### Sau mỗi lần Như deploy
+### Sau mỗi lần deploy contract
 
-1. Như cập nhật `shared/deployments/fuji.json` và `shared/abi/CommitmentPool.json`.
+1. Người deploy cập nhật `shared/deployments/fuji.json` và `shared/abi/CommitmentPool.json`.
 2. Khởi động lại backend (tự chuyển sang `rpc`).
 3. Chạy `python -m scripts.check_chain`: kiểm tra đúng mạng, có contract, ABI đọc được, **digest EIP-712 của Python bằng `hashCheckIn()` của contract**, và các sự kiện có `checkInSigner` trùng ví ký của backend.
 
@@ -156,10 +156,14 @@ Mọi lỗi nghiệp vụ có dạng `{"error": {"code": "...", "message": "..."
 | `python -m scripts.check_chain` | Kiểm tra backend đã nối đúng contract trên Fuji |
 | `python -m scripts.metadata export <file>` / `import <file>` | Sao lưu / nạp lại metadata sự kiện |
 
-## Deploy (đề xuất: Render, gói miễn phí)
+## Deploy (Render, gói miễn phí)
 
-- Root Directory: `backend` · Build: `pip install -r requirements.txt` · Start: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
-- Biến môi trường: `QR_SIGNER_PRIVATE_KEY` (secret), `CORS_ORIGINS` và `FRONTEND_URL` = địa chỉ frontend đã deploy, `PYTHON_VERSION=3.12`. Nếu máy chủ không thấy thư mục `shared/` thì đặt thêm `COMMITMENT_POOL_ADDRESS`, `MOCK_USDC_ADDRESS`.
+Bản đang chạy: **https://commitment-stake-api.onrender.com** (chế độ `rpc`, nhánh `main`).
+
+- Web Service, Language `Python 3`, Root Directory: `backend` · Build: `pip install -r requirements.txt` · Start: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`.
+- Biến môi trường: `QR_SIGNER_PRIVATE_KEY` (secret), `PYTHON_VERSION=3.12.10`, `CORS_ORIGINS` và `FRONTEND_URL` = địa chỉ frontend (thêm cả `http://localhost:5173` khi cần thử ở máy). Địa chỉ contract tự đọc từ `shared/deployments/fuji.json` trong repo.
+- **Settings → Build Filters → Included Paths:** `backend/**` và `shared/**`. Thiếu `shared/**` thì đổi `fuji.json` sẽ không tự deploy lại (Render chỉ theo dõi Root Directory).
+- **Health Check Path:** `/health` (backend không có trang `/`, nên kiểm tra mặc định sẽ ghi 404 vào log).
 - Gói miễn phí xóa file SQLite khi deploy lại: xuất metadata bằng `scripts.metadata export`, commit file đó, rồi đặt `METADATA_SEED_FILE=<đường dẫn>` để backend tự nạp sự kiện còn thiếu khi khởi động.
 - Gói miễn phí "ngủ" khi không có ai dùng: mở `/health` vài phút trước khi demo.
 

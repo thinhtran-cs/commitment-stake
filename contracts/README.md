@@ -9,6 +9,15 @@ Smart contract Solidity 0.8.24 (EVM `cancun`) + OpenZeppelin 5.1, build và test
 | `test/` | 49 test Foundry: kịch bản E-01 → E-23 của PLAN, test chéo chữ ký Python, fuzz kiểm tra tổng tiền. |
 | `script/Deploy.s.sol` | Deploy MockUSDC → CommitmentPool → duyệt sẵn ví organizer demo; ghi địa chỉ vào `shared/deployments/fuji.json`. |
 
+## Bản deploy trên Fuji
+
+| Contract | Địa chỉ | Admin (`owner`) |
+|---|---|---|
+| `MockUSDC` | `0xcAE31f188DFA760f32Fb2CF03cc99Ebac9b2e867` | `0x21868CcDB1A26E403Edf55f4A78777Bfb7802E03` |
+| `CommitmentPool` | `0x6729ED19F1871805b9b787BAe1218E51D372501a` | `0x21868CcDB1A26E403Edf55f4A78777Bfb7802E03` |
+
+Deploy ở block `61401811`; tx hash trong `../shared/deployments/fuji.json` và `broadcast/Deploy.s.sol/43113/run-latest.json`. Phần mã chạy của bytecode trên Fuji trùng với bản build từ repo; chỉ đoạn metadata ở cuối khác (mã băm file nguồn), nên nếu xác minh trên explorer có thể được "partial match".
+
 ## Cài đặt
 
 ```bash
