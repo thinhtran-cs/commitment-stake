@@ -9,6 +9,30 @@
 const API_URL = (import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8000').replace(/\/+$/, '')
 const SESSION_KEY = 'commitment-stake.session'
 
+const API_ERROR_MESSAGES = {
+  NOT_AUTHENTICATED: 'Please sign in with your wallet first.',
+  INVALID_ADDRESS: 'Invalid wallet address.',
+  CHALLENGE_NOT_FOUND: 'Login challenge not found. Please try signing in again.',
+  CHALLENGE_USED: 'This login challenge has already been used.',
+  CHALLENGE_EXPIRED: 'Your login challenge has expired. Please sign in again.',
+  BAD_SIGNATURE: 'Invalid wallet signature. Please try again.',
+
+  EVENT_NOT_FOUND: 'Event not found on the smart contract.',
+  EVENT_NOT_OPEN: 'This event is no longer open.',
+  NOT_EVENT_ORGANIZER: 'Only the event organizer can perform this action.',
+
+  NOT_REGISTERED: 'This wallet is not registered for the event.',
+  ALREADY_CHECKED_IN: 'This attendee has already checked in.',
+  CHECKIN_NOT_STARTED: 'Check-in has not started yet.',
+  CHECKIN_CLOSED: 'The check-in period has ended.',
+  CHECKIN_CLOSING: 'Too little time remains to issue a new QR code.',
+
+  SIGNER_NOT_CONFIGURED: 'The check-in signer is not configured on the server.',
+  SIGNER_MISMATCH: 'The event signer does not match the backend signer.',
+  RATE_LIMITED: 'Too many QR requests. Please try again in a minute.',
+  CHAIN_UNAVAILABLE: 'Unable to read blockchain data. Please try again later.',
+}
+
 export class ApiError extends Error {
   constructor(status, code, message) {
     super(message)
@@ -67,18 +91,49 @@ async function request(path, { method = 'GET', body, token } = {}) {
 
   if (response.status === 204) return null
   const data = await response.json().catch(() => null)
-  if (!response.ok) {
-    const error = data?.error
-    if (error) throw new ApiError(response.status, error.code, error.message)
-    if (response.status === 422) throw new ApiError(422, 'VALIDATION_ERROR', 'Dữ liệu gửi lên không hợp lệ.')
-    throw new ApiError(response.status, 'HTTP_ERROR', `Backend trả lỗi ${response.status}.`)
+
+if (!response.ok) {
+  const error = data?.error
+
+  if (error) {
+    const code = error.code || 'HTTP_ERROR'
+
+    const message =
+      API_ERROR_MESSAGES[code] ||
+      (response.status === 401
+        ? 'Please sign in with your wallet first.'
+        : response.status === 403
+          ? 'You do not have permission to perform this action.'
+          : response.status === 404
+            ? 'The requested resource was not found.'
+            : response.status === 422
+              ? 'The submitted data is invalid.'
+              : response.status === 429
+                ? 'Too many requests. Please try again shortly.'
+                : response.status >= 500
+                  ? 'A server error occurred. Please try again later.'
+                  : `Request failed (${response.status}). Please try again.`)
+
+    throw new ApiError(response.status, code, message)
   }
+
+  if (response.status === 422) {
+    throw new ApiError(422, 'VALIDATION_ERROR', 'The submitted data is invalid.')
+  }
+
+  throw new ApiError(
+    response.status,
+    'HTTP_ERROR',
+    `Server returned error ${response.status}.`
+  )
+}
+
   return data
 }
 
 function requireToken(address) {
   const session = getSession(address)
-  if (!session) throw new ApiError(401, 'NOT_AUTHENTICATED', 'Cần đăng nhập bằng ví trước.')
+  if (!session) throw new ApiError(401, 'NOT_AUTHENTICATED', 'Please sign in with your wallet first.')
   return session.token
 }
 

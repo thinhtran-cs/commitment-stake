@@ -70,7 +70,7 @@ async function send(account, { address, abi, functionName, args }) {
   const { request } = await publicClient.simulateContract({ account, address, abi, functionName, args })
   const hash = await walletClient(account).writeContract(request)
   const receipt = await publicClient.waitForTransactionReceipt({ hash })
-  if (receipt.status !== 'success') throw new Error(`Giao dịch bị từ chối trên chain: ${hash}`)
+  if (receipt.status !== 'success') throw new Error(`Transaction failed on-chain: ${hash}`)
   return { hash, receipt }
 }
 
@@ -89,14 +89,14 @@ export async function createEvent(account, cfg) {
       // log khác của contract
     }
   }
-  throw new Error('Không đọc được eventId từ giao dịch tạo sự kiện.')
+  throw new Error('Could not retrieve the event ID from the transaction.')
 }
 
 /** approve (nếu allowance chưa đủ) rồi register. Trả về các tx hash. */
 export async function register(account, eventId, depositRaw) {
   const deposit = BigInt(depositRaw)
   const balance = await usdcBalance(account)
-  if (balance < deposit) throw new Error('Ví không đủ mUSDC để đặt cọc.')
+  if (balance < deposit) throw new Error('Insufficient mUSDC balance to make the deposit.')
 
   let approveHash = null
   const allowance = await publicClient.readContract({
@@ -128,32 +128,34 @@ export const claim = (account, eventId) => send(account, pool('claim', [BigInt(e
 // ---------------------------------------------------------------- lỗi dễ hiểu
 
 const CONTRACT_ERRORS = {
-  NotApprovedOrganizer: 'Ví này chưa được duyệt làm organizer.',
-  NotEventOrganizer: 'Chỉ organizer của sự kiện này mới làm được.',
-  EventNotFound: 'Không tìm thấy sự kiện trên contract.',
-  InvalidConfig: 'Cấu hình sự kiện không hợp lệ',
-  EventNotOpen: 'Sự kiện đã chốt hoặc đã hủy.',
-  RegistrationClosed: 'Đã hết hạn đăng ký.',
-  EventFull: 'Sự kiện đã hết chỗ.',
-  AlreadyRegistered: 'Ví này đã đăng ký sự kiện rồi.',
-  NotRegistered: 'Ví này chưa đăng ký hoặc đã check-in rồi.',
-  CheckInNotOpen: 'Đang ngoài khung giờ check-in.',
-  SignatureExpired: 'Mã QR đã hết hạn. Nhờ organizer cấp mã mới.',
-  DeadlineTooFar: 'Mã QR có hạn dùng không hợp lệ.',
-  NonceAlreadyUsed: 'Mã QR này đã được dùng.',
-  InvalidSignature: 'Mã QR không hợp lệ hoặc không phải của ví này.',
-  TooEarlyToFinalize: 'Chưa hết giờ check-in nên chưa chốt được.',
-  NotFinalized: 'Sự kiện chưa được chốt.',
-  NotEligible: 'Ví này không có phần để nhận.',
-  AlreadyClaimed: 'Ví này đã nhận phần chia rồi.',
-  ERC20InsufficientAllowance: 'Chưa cho phép contract dùng đủ mUSDC (approve).',
-  ERC20InsufficientBalance: 'Ví không đủ mUSDC.',
+
+NotApprovedOrganizer: 'This wallet is not an approved organizer.',
+NotEventOrganizer: 'Only the organizer of this event can perform this action.',
+EventNotFound: 'Event not found on the smart contract.',
+InvalidConfig: 'Invalid event configuration.',
+EventNotOpen: 'This event has been finalized or cancelled.',
+RegistrationClosed: 'Registration is closed.',
+EventFull: 'This event is fully booked.',
+AlreadyRegistered: 'This wallet is already registered for this event.',
+NotRegistered: 'This wallet is not registered or has already checked in.',
+CheckInNotOpen: 'Check-in is not open at this time.',
+SignatureExpired: 'This QR code has expired. Please request a new one.',
+DeadlineTooFar: 'Invalid QR code expiration time.',
+NonceAlreadyUsed: 'This QR code has already been used.',
+InvalidSignature: 'Invalid QR code or incorrect attendee wallet.',
+TooEarlyToFinalize: 'Check-in has not ended yet. The event cannot be finalized.',
+NotFinalized: 'This event has not been finalized.',
+NotEligible: 'This wallet is not eligible to claim a share.',
+AlreadyClaimed: 'This wallet has already claimed its share.',
+ERC20InsufficientAllowance: 'Insufficient token allowance. Please approve mUSDC first.',
+ERC20InsufficientBalance: 'Insufficient mUSDC balance.',
+
 }
 
 export function friendlyError(error) {
   if (error instanceof BaseError) {
     if (error.walk((e) => e instanceof UserRejectedRequestError) || error.walk((e) => e?.code === 4001)) {
-      return 'Bạn đã từ chối yêu cầu trong ví.'
+      return 'You rejected the request in your wallet.'
     }
     const reverted = error.walk((e) => e instanceof ContractFunctionRevertedError)
     const name = reverted?.data?.errorName
@@ -161,9 +163,9 @@ export function friendlyError(error) {
       const reason = name === 'InvalidConfig' && reverted.data.args?.[0] ? `: ${reverted.data.args[0]}` : ''
       return (CONTRACT_ERRORS[name] ?? name) + reason
     }
-    if (/insufficient funds/i.test(error.message)) return 'Ví không đủ AVAX để trả phí giao dịch.'
+    if (/insufficient funds/i.test(error.message)) return 'Insufficient AVAX to pay transaction fees.'
     return error.shortMessage || error.message
   }
-  if (error?.code === 4001) return 'Bạn đã từ chối yêu cầu trong ví.'
-  return error?.message || 'Có lỗi xảy ra, vui lòng thử lại.'
+  if (error?.code === 4001) return 'You rejected the request in your wallet.'
+  return error?.message || 'Something went wrong. Please try again.'
 }

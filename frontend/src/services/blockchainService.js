@@ -11,7 +11,7 @@ const FUJI_HEX = '0xa869'
 
 export function getCoreProvider() {
   const provider = window.ethereum?.providers?.find((p) => p.isAvalanche) || window.avalanche || window.ethereum
-  if (!provider?.request) throw new Error('Không tìm thấy ví Core. Hãy cài Core Wallet extension.')
+  if (!provider?.request) throw new Error('Core Wallet was not found. Please install the Core Wallet extension.')
   return provider
 }
 
@@ -40,7 +40,7 @@ async function ensureFuji(provider) {
 export async function connectWallet() {
   const provider = getCoreProvider()
   const accounts = await provider.request({ method: 'eth_requestAccounts' })
-  if (!accounts?.length) throw new Error('Chưa chọn tài khoản nào trong ví.')
+  if (!accounts?.length) throw new Error('No wallet account was selected.')
   await ensureFuji(provider)
   return { address: accounts[0], network: NETWORK.name }
 }
@@ -77,7 +77,7 @@ export async function signMessage(message, address) {
   const provider = getCoreProvider()
   const accounts = await provider.request({ method: 'eth_accounts' })
   if (!accounts?.some((account) => account.toLowerCase() === address.toLowerCase())) {
-    throw new Error('Tài khoản đang chọn trong ví khác với ví đã kết nối.')
+    throw new Error('The selected wallet account does not match the connected account..')
   }
   const hexMessage = `0x${Array.from(new TextEncoder().encode(message), (byte) => byte.toString(16).padStart(2, '0')).join('')}`
   return provider.request({ method: 'personal_sign', params: [hexMessage, address] })
