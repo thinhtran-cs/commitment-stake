@@ -34,6 +34,7 @@ export default function FinalizeCard({ event, attendeeCount, onFinalize }) {
       <p className="text-sm leading-relaxed text-slate-600">
         Checked-in attendees already got their {formatUsdc(event.depositUsdc)} back. Finalizing settles the no-show deposits:{' '}
         {event.noShowRule === 'ATTENDEE_SPLIT' ? 'checked-in attendees can then claim an equal share.' : 'they go to the event fund wallet.'}
+        {' '}
         Anyone can finalize after check-in closes.
       </p>
 

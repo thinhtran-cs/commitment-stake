@@ -21,9 +21,19 @@ function InfoItem({ icon: Icon, label, value }) {
   )
 }
 
-function EventDetailsSkeleton() {
+function EventDetailsSkeleton({ isWakingUp }) {
   return (
     <div className="space-y-6">
+      {isWakingUp && (
+        <div
+          role="status"
+          className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"
+        >
+          Waking up the server (free hosting).
+          This may take about 30 seconds.
+        </div>
+      )}
+
       <div className="h-72 animate-pulse rounded-3xl bg-slate-200" />
       <div className="h-40 animate-pulse rounded-2xl bg-slate-200" />
     </div>
@@ -32,9 +42,21 @@ function EventDetailsSkeleton() {
 
 export default function EventDetailsPage() {
   const { eventId } = useParams()
-  const { events, attendees, wallet, isLoading, isConnecting, walletError, connectWallet, registerForEvent } = useDemo()
+  const {
+  events,
+  attendees,
+  wallet,
+  isLoading,
+  isWakingUp,
+  isConnecting,
+  walletError,
+  connectWallet,
+  registerForEvent,
+} = useDemo()
 
-  if (isLoading) return <EventDetailsSkeleton />
+  if (isLoading) {
+  return <EventDetailsSkeleton isWakingUp={isWakingUp} />
+}
 
   const event = events.find((item) => item.id === eventId)
   if (!event) {
@@ -87,7 +109,9 @@ export default function EventDetailsPage() {
         <div className="space-y-6">
           <Card className="p-6 sm:p-8">
             <h2 className="text-xl">About this event</h2>
-            <p className="mt-3 leading-relaxed text-slate-600">{event.description}</p>
+            <p className="mt-3 leading-relaxed text-slate-600">
+                {event.description?.trim() || 'No description available for this event.'}
+            </p>
 
             <div className="mt-8 grid gap-6 border-t border-slate-100 pt-8 sm:grid-cols-2">
               <InfoItem icon={CalendarDays} label="Date" value={formatEventDate(event.date)} />
@@ -102,7 +126,7 @@ export default function EventDetailsPage() {
           <RulesCard depositUsdc={event.depositUsdc} />
         </div>
 
-        <aside className="lg:sticky lg:top-24 lg:self-start">
+        <aside className="order-first lg:order-none lg:sticky lg:top-24 lg:self-start">
           <RegisterPanel
             event={event}
             seatsLeft={seatsLeft}

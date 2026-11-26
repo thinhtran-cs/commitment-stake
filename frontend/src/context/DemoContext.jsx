@@ -28,6 +28,7 @@ export function DemoProvider({ children }) {
   const [walletError, setWalletError] = useState(null)
   const [roleResult, setRoleResult] = useState({ address: null, allowed: false })
   const [isLoading, setIsLoading] = useState(true)
+  const [isWakingUp, setIsWakingUp] = useState(false)
   const [loadError, setLoadError] = useState(null)
   // Tx hash các thao tác của ví này trong phiên, theo `${eventId}:${địa chỉ}`.
   const [txByTicket, setTxByTicket] = useState({})
@@ -45,14 +46,25 @@ export function DemoProvider({ children }) {
     } catch (error) {
       console.error('Load events error:', error)
       // Đã có dữ liệu thì giữ nguyên; lần tải định kỳ sau sẽ thử lại.
-      if (!hasLoaded.current) setLoadError('Không tải được danh sách sự kiện. Hãy tải lại trang.')
+      if (!hasLoaded.current) setLoadError('Unable to load events. Please refresh the page.')
     } finally {
       setIsLoading(false)
     }
   }, [])
 
   const refreshSoon = useCallback(() => wait(REFRESH_DELAY_MS).then(refresh), [refresh])
+  useEffect(() => {
+  if (!isLoading) {
+    setIsWakingUp(false)
+    return undefined
+  }
 
+  const timer = setTimeout(() => {
+    setIsWakingUp(true)
+  }, 5000)
+
+  return () => clearTimeout(timer)
+}, [isLoading])
   useEffect(() => {
     refresh()
     const timer = setInterval(refresh, POLL_MS)
@@ -120,7 +132,7 @@ export function DemoProvider({ children }) {
   }, [])
 
   const requireWallet = useCallback(() => {
-    if (!wallet) throw new Error('Hãy kết nối ví trước.')
+    if (!wallet) throw new Error('Please connect your wallet first.')
     return wallet.address
   }, [wallet])
 
@@ -146,7 +158,7 @@ export function DemoProvider({ children }) {
     async (proof) => {
       const address = requireWallet()
       if (address.toLowerCase() !== proof.attendee.toLowerCase()) {
-        throw new Error(`Mã này cấp cho ví ${proof.attendee}. Hãy chọn đúng tài khoản trong ví.`)
+        throw new Error(`This check-in proof belongs to wallet ${proof.attendee}. Please switch to the correct wallet account.`)
       }
       const { hash } = await chain.checkIn(address, proof)
       rememberTx(String(proof.eventId), address, { checkInHash: hash })
@@ -174,9 +186,9 @@ export function DemoProvider({ children }) {
   const createEvent = useCallback(
     async (form) => {
       const address = requireWallet()
-      if (!isOrganizer) throw new Error('Ví này chưa được duyệt làm organizer.')
+      if (!isOrganizer) throw new Error('This wallet is not authorized as an organizer.')
       const config = await getConfig()
-      if (!config.checkInSignerAddress) throw new Error('Backend chưa có ví ký check-in.')
+      if (!config.checkInSignerAddress) throw new Error('The check-in signer is not configured on the backend.')
 
       const cfg = {
         registrationDeadline: BigInt(localToUnix(form.registrationDeadline)),
@@ -238,6 +250,7 @@ export function DemoProvider({ children }) {
       isConnecting,
       walletError,
       isLoading,
+      isWakingUp,
       loadError,
       txByTicket,
       refresh,
@@ -261,6 +274,7 @@ export function DemoProvider({ children }) {
       isConnecting,
       walletError,
       isLoading,
+      isWakingUp,
       loadError,
       txByTicket,
       refresh,

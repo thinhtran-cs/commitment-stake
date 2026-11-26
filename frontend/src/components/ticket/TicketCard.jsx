@@ -28,6 +28,7 @@ export default function TicketCard({ ticket, event }) {
 
   const eventStatus = EVENT_STATUS_META[event.status]
   const refund = REFUND_META[ticket.refundStatus]
+  const ticketCode = wallet?.address?.slice(-4).toUpperCase() ?? '----'
   const txs = txByTicket[`${event.id}:${wallet.address.toLowerCase()}`] ?? {}
   const nowSec = Date.now() / 1000
   const inCheckInWindow =
@@ -77,6 +78,19 @@ export default function TicketCard({ ticket, event }) {
             <Badge tone={eventStatus.tone}>{eventStatus.label}</Badge>
           </div>
           <h2 className="mt-4 text-xl">{event.title}</h2>
+          <div className="mt-4 inline-flex flex-col gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-5 py-3">
+  <span className="text-xs font-semibold uppercase tracking-wider text-emerald-800">
+    Ticket code
+  </span>
+
+  <span className="font-mono text-3xl font-bold tracking-[0.2em] text-navy-900">
+    {ticketCode}
+  </span>
+
+  <span className="text-xs text-slate-600">
+    Show this code to the organizer at check-in.
+  </span>
+</div>
           <p className="mt-2 text-sm text-slate-600">
             {formatEventDate(event.date)} · {formatTimeRange(event.startTime, event.endTime)}
           </p>

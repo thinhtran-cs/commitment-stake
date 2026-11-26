@@ -62,7 +62,7 @@ async function request(path, { method = 'GET', body, token } = {}) {
       body: body === undefined ? undefined : JSON.stringify(body),
     })
   } catch {
-    throw new ApiError(0, 'NETWORK_ERROR', 'Không kết nối được backend. Kiểm tra mạng hoặc VITE_API_URL.')
+    throw new ApiError(0, 'NETWORK_ERROR', 'Unable to connect to the server. Please check your network connection.')
   }
 
   if (response.status === 204) return null

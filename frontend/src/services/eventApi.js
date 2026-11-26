@@ -22,14 +22,16 @@ function toEvent(event) {
   return {
     id: String(event.eventId),
     eventId: event.eventId,
-    title: event.title,
+    title: event.hasMetadata
+        ? event.title
+        : `Event #${event.eventId}`,
     hasMetadata: event.hasMetadata,
     category: 'Workshop',
     description: event.description,
     date: datePart(event.startTime),
     startTime: timePart(event.startTime),
     endTime: timePart(event.endTime),
-    venue: event.location || 'Chưa có địa điểm',
+    venue: event.location || 'Location to be announced',
     organizer: { name: shortAddress(event.organizer) },
     organizerAddress: event.organizer,
     fundWallet: event.fundWallet,

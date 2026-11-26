@@ -5,7 +5,7 @@ export const EVENT_STATUS_META = {
   cancelled: { label: 'Cancelled', tone: 'danger' },
 }
 
-export const EVENT_FILTERS = ['all', 'open', 'closed', 'ended']
+export const EVENT_FILTERS = ['all', 'open', 'closed', 'ended', 'cancelled']
 
 export const EVENT_CATEGORIES = ['Workshop', 'Career', 'Hackathon', 'Seminar', 'Panel']
 

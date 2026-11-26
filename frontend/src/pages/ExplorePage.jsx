@@ -25,7 +25,7 @@ function filterLabel(filter) {
 }
 
 export default function ExplorePage() {
-  const { events, attendees, isLoading, loadError } = useDemo()
+  const { events, attendees, isLoading, isWakingUp, loadError } = useDemo()
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('all')
 
@@ -35,14 +35,31 @@ export default function ExplorePage() {
   )
 
   const visibleEvents = useMemo(() => {
-    const normalizedQuery = query.trim().toLowerCase()
-    return events.filter((event) => {
+  const normalizedQuery = query.trim().toLowerCase()
+
+  const statusOrder = {
+    open: 0,
+    closed: 1,
+    ended: 2,
+    cancelled: 3,
+  }
+
+  return events
+    .filter((event) => {
       const matchesFilter = filter === 'all' || event.status === filter
+
       const matchesQuery =
-        !normalizedQuery || SEARCHABLE_FIELDS(event).some((field) => field.toLowerCase().includes(normalizedQuery))
+        !normalizedQuery ||
+        SEARCHABLE_FIELDS(event).some((field) =>
+          String(field ?? '').toLowerCase().includes(normalizedQuery)
+        )
+
       return matchesFilter && matchesQuery
     })
-  }, [events, query, filter])
+    .sort((a, b) =>
+      (statusOrder[a.status] ?? 99) - (statusOrder[b.status] ?? 99)
+    )
+}, [events, query, filter])
 
   return (
     <div className="space-y-8">
@@ -102,13 +119,28 @@ export default function ExplorePage() {
           <EmptyState icon={CalendarX} title="Events unavailable" description={loadError} />
         )}
 
-        {!loadError && isLoading && (
-          <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
-            {[0, 1, 2].map((item) => (
-              <EventCardSkeleton key={item} />
-            ))}
-          </div>
-        )}
+       {!loadError && isLoading && (
+  <div className="space-y-4">
+    {isWakingUp && (
+      <div
+        role="status"
+        className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"
+      >
+        <p className="font-semibold">Waking up the server</p>
+        <p className="mt-1">
+          Our free hosting service is starting up.
+          This may take around 30 seconds.
+        </p>
+      </div>
+    )}
+
+    <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+      {[0, 1, 2].map((item) => (
+        <EventCardSkeleton key={item} />
+      ))}
+    </div>
+  </div>
+)}
 
         {!loadError && !isLoading && visibleEvents.length === 0 && (
           <EmptyState
