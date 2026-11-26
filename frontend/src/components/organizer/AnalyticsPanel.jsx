@@ -1,5 +1,8 @@
+import { useEffect, useState } from 'react'
+import { formatUnits } from 'viem'
 import { BarChart3, Coins, Users } from 'lucide-react'
 import { Card } from '../ui'
+import { getEventOnChain } from '../../services/contracts'
 import { formatUsdc } from '../../utils/format'
 
 function StatTile({ icon: Icon, label, value, hint }) {
@@ -16,6 +19,44 @@ function StatTile({ icon: Icon, label, value, hint }) {
 }
 
 export default function AnalyticsPanel({ event, attendees }) {
+    const isEnded = event.onchainStatus === 'FINALIZED'
+const claimedCount = attendees.filter((attendee) => attendee.claimed).length
+
+const [remainingOnChain, setRemainingOnChain] = useState(null)
+
+useEffect(() => {
+  if (!isEnded) {
+    return undefined
+  }
+
+  let active = true
+
+  getEventOnChain(event.eventId)
+    .then((onchain) => {
+      if (!active) return
+
+      let remaining = 0n
+
+      if (event.noShowRule === 'ATTENDEE_SPLIT') {
+        remaining =
+          onchain.noShowPool -
+          BigInt(onchain.claimedCount) * onchain.sharePerAttendee
+
+        if (remaining < 0n) remaining = 0n
+      }
+
+      setRemainingOnChain(remaining)
+    })
+    .catch((error) => {
+      console.error('Unable to load on-chain settlement:', error)
+      if (active) setRemainingOnChain(null)
+    })
+
+  return () => {
+    active = false
+  }
+}, [event.eventId, event.noShowRule, isEnded, claimedCount])
+
   const registered = attendees.length
   const checkedIn = attendees.filter((attendee) => attendee.checkedIn).length
   const checkInRate = registered ? Math.round((checkedIn / registered) * 100) : 0
@@ -28,14 +69,23 @@ export default function AnalyticsPanel({ event, attendees }) {
   const forfeited = attendees
     .filter((attendee) => attendee.refundStatus === 'Forfeited')
     .reduce((sum, attendee) => sum + attendee.depositUsdc, 0)
-  const isEnded = event.onchainStatus === 'FINALIZED'
+  const depositsHeldDisplay = isEnded
+    ? remainingOnChain === null
+      ? 'Unavailable'
+      : formatUsdc(Number(formatUnits(remainingOnChain, 6)))
+    : formatUsdc(depositsHeld)
 
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
         <StatTile icon={Users} label="Registered" value={registered} hint={`${event.capacity} seat capacity`} />
         <StatTile icon={BarChart3} label="Checked in" value={checkedIn} hint={`${checkInRate}% check-in rate`} />
-        <StatTile icon={Coins} label="Deposits held" value={formatUsdc(depositsHeld)} hint="Still in the contract" />
+        <StatTile
+          icon={Coins}
+          label="Deposits held"
+          value={depositsHeldDisplay}
+          hint={isEnded ? 'Remaining after settlement' : 'Still in the contract'}
+        />
         <StatTile
           icon={Coins}
           label={isEnded ? 'Forfeited' : 'Refunded'}
