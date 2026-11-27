@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Coins, QrCode } from 'lucide-react'
+import { Coins, QrCode, RotateCcw } from 'lucide-react'
 import { formatUnits } from 'viem'
 import { Badge, Button, Card, TxLink } from '../ui'
 import { useDemo } from '../../context/DemoContext'
@@ -22,7 +22,7 @@ function StatusRow({ label, tone, value, detail }) {
 
 export default function TicketCard({ ticket, event }) {
   const navigate = useNavigate()
-  const { wallet, txByTicket, fetchProof, claimShare } = useDemo()
+  const { wallet, txByTicket, fetchProof, claimShare, refundCancelled } = useDemo()
   const [share, setShare] = useState(null)
   const [action, setAction] = useState({ busy: false, error: null, info: null })
 
@@ -36,6 +36,8 @@ export default function TicketCard({ ticket, event }) {
   const canCheckIn = ticket.ticketStatus === 'REGISTERED' && inCheckInWindow
   const canClaim =
     event.onchainStatus === 'FINALIZED' && event.noShowRule === 'ATTENDEE_SPLIT' && ticket.checkedIn && !ticket.claimed
+  // Sự kiện bị hủy: vé chưa check-in tự lấy lại đủ cọc (refundCancelled).
+  const canRefund = event.onchainStatus === 'CANCELLED' && ticket.ticketStatus === 'REGISTERED'
 
   useEffect(() => {
     if (!canClaim) return
@@ -64,6 +66,16 @@ export default function TicketCard({ ticket, event }) {
     try {
       await claimShare(event.eventId)
       setAction({ busy: false, error: null, info: 'Share claimed.' })
+    } catch (error) {
+      setAction({ busy: false, error: friendlyError(error), info: null })
+    }
+  }
+
+  async function handleRefund() {
+    setAction({ busy: true, error: null, info: null })
+    try {
+      await refundCancelled(event.eventId)
+      setAction({ busy: false, error: null, info: 'Your full deposit is back in your wallet.' })
     } catch (error) {
       setAction({ busy: false, error: friendlyError(error), info: null })
     }
@@ -111,6 +123,7 @@ export default function TicketCard({ ticket, event }) {
             <TxLink hash={txs.registerHash} label="Register" />
             <TxLink hash={txs.checkInHash} label="Check-in refund" />
             <TxLink hash={txs.claimHash} label="Claim" />
+            <TxLink hash={txs.refundHash} label="Cancellation refund" />
           </div>
         </div>
 
@@ -139,13 +152,26 @@ export default function TicketCard({ ticket, event }) {
               </Button>
             </>
           )}
-          {!canCheckIn && !canClaim && (
+          {canRefund && (
+            <>
+              <RotateCcw size={32} className="text-emerald-700" />
+              <p className="max-w-[220px] text-sm text-slate-600">
+                The organizer cancelled this event. Withdraw your full deposit, no penalty.
+              </p>
+              <Button className="w-full" onClick={handleRefund} disabled={action.busy}>
+                {action.busy ? 'Waiting for wallet and network...' : `Get my ${formatUsdc(event.depositUsdc)} back`}
+              </Button>
+            </>
+          )}
+          {!canCheckIn && !canClaim && !canRefund && (
             <p className="max-w-[220px] text-sm text-slate-600">
               {ticket.checkedIn
                 ? 'You checked in and your deposit was refunded.'
-                : event.onchainStatus === 'OPEN' && nowSec < event.checkInStartUnix
-                  ? 'Check-in has not opened yet.'
-                  : 'Nothing to do for this ticket.'}
+                : ticket.ticketStatus === 'CANCEL_REFUNDED'
+                  ? 'The event was cancelled and your deposit was refunded.'
+                  : event.onchainStatus === 'OPEN' && nowSec < event.checkInStartUnix
+                    ? 'Check-in has not opened yet.'
+                    : 'Nothing to do for this ticket.'}
             </p>
           )}
           {action.info && <p className="text-sm text-slate-600">{action.info}</p>}

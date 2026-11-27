@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 
 const BUTTON_VARIANTS = {
@@ -109,7 +110,9 @@ export function Modal({ open, title, onClose, children }) {
 
   if (!open) return null
 
-  return (
+  // Portal ra body: <main> có animation (transform) tạo stacking context riêng,
+  // nếu không thì header sticky (z-40) nằm đè lên lớp phủ của modal.
+  return createPortal(
     <div
       className="fixed inset-0 z-50 flex items-end justify-center bg-navy-950/50 backdrop-blur-sm animate-fade-in sm:items-center sm:p-6"
       onClick={onClose}
@@ -134,6 +137,7 @@ export function Modal({ open, title, onClose, children }) {
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }

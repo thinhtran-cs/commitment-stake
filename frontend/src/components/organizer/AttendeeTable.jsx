@@ -82,13 +82,13 @@ export default function AttendeeTable({ attendees, isEnded, onCheckIn }) {
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-              {filteredAttendees.length === 0 && (
-                <tr>
+            {filteredAttendees.length === 0 && (
+              <tr>
                 <td colSpan={5} className="px-6 py-8 text-center text-sm text-slate-500">
-                    No attendees match your search.
+                  No attendees match your search.
                 </td>
-                </tr>
-              )}
+              </tr>
+            )}
             {filteredAttendees.map((attendee) => {
               const refund = REFUND_META[attendee.refundStatus]
               return (
@@ -133,11 +133,6 @@ export default function AttendeeTable({ attendees, isEnded, onCheckIn }) {
             })}
           </tbody>
         </table>
-        {filteredAttendees.length === 0 && (
-        <p className="px-6 py-8 text-center text-sm text-slate-500">
-            No attendees match your search.
-            </p>
-        )}
       </div>
     </Card>
   )

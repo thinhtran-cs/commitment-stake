@@ -1,12 +1,12 @@
 import { useState } from 'react'
-import { CalendarPlus, LayoutDashboard, QrCode } from 'lucide-react'
+import { CalendarPlus, KeyRound, LayoutDashboard, QrCode } from 'lucide-react'
 import { useDemo } from '../context/DemoContext'
 import AnalyticsPanel from '../components/organizer/AnalyticsPanel'
 import AttendeeTable from '../components/organizer/AttendeeTable'
 import CheckInQrPanel from '../components/organizer/CheckInQrPanel'
 import CreateEventForm from '../components/organizer/CreateEventForm'
 import FinalizeCard from '../components/organizer/FinalizeCard'
-import { Card, DemoTag, EmptyState, TxLink, inputClass } from '../components/ui'
+import { Badge, Button, Card, DemoTag, EmptyState, TxLink, inputClass } from '../components/ui'
 import { friendlyError } from '../services/contracts'
 import { EVENT_STATUS_META } from '../constants'
 import { formatEventDate } from '../utils/format'
@@ -22,11 +22,24 @@ function DashboardSkeleton() {
 }
 
 export default function OrganizerDashboardPage() {
-  const { events: allEvents, attendees, wallet, isLoading, loadError, createEvent, issueProof, finalizeEvent } = useDemo()
+  const {
+    events: allEvents,
+    attendees,
+    wallet,
+    isLoading,
+    loadError,
+    isSignedIn,
+    signIn,
+    createEvent,
+    issueProof,
+    finalizeEvent,
+    cancelEvent,
+  } = useDemo()
   const [tab, setTab] = useState('overview')
   const [selectedId, setSelectedId] = useState('')
   const [notice, setNotice] = useState(null)
   const [proof, setProof] = useState(null)
+  const [isSigningIn, setIsSigningIn] = useState(false)
 
   if (isLoading) return <DashboardSkeleton />
 
@@ -83,6 +96,34 @@ export default function OrganizerDashboardPage() {
     }
   }
 
+  async function handleCancel() {
+    setNotice(null)
+    try {
+      const hash = await cancelEvent(selected.eventId)
+      setNotice({
+        tone: 'success',
+        text: 'Event cancelled on-chain. Attendees who did not check in can now withdraw their full deposit.',
+        hash,
+      })
+    } catch (error) {
+      console.error('Cancel event error:', error)
+      setNotice({ tone: 'error', text: friendlyError(error) })
+    }
+  }
+
+  async function handleSignIn() {
+    setNotice(null)
+    setIsSigningIn(true)
+    try {
+      await signIn()
+    } catch (error) {
+      console.error('Sign in error:', error)
+      setNotice({ tone: 'error', text: friendlyError(error) })
+    } finally {
+      setIsSigningIn(false)
+    }
+  }
+
   async function handleCreate(form) {
     setNotice(null)
     const event = await createEvent(form)
@@ -107,6 +148,20 @@ export default function OrganizerDashboardPage() {
           </div>
           <h1 className="text-3xl sm:text-4xl">Organizer dashboard</h1>
           <p className="text-base text-slate-600">Manage registrations, check-in and finalization for your events.</p>
+          {isSignedIn ? (
+            <Badge tone="success">
+              <KeyRound size={13} className="mr-1.5" />
+              Signed in: QR codes and event details save without extra prompts
+            </Badge>
+          ) : (
+            <div className="flex flex-wrap items-center gap-3">
+              <Button variant="secondary" className="px-3.5 py-2" onClick={handleSignIn} disabled={isSigningIn}>
+                <KeyRound size={16} />
+                {isSigningIn ? 'Waiting for wallet...' : 'Sign in to issue QR codes'}
+              </Button>
+              <span className="text-xs text-slate-500">One free signature, no transaction. Do it before check-in starts.</span>
+            </div>
+          )}
         </div>
 
         {tab !== 'create' && selected && (
@@ -178,7 +233,13 @@ export default function OrganizerDashboardPage() {
       {tab === 'overview' && selected && (
         <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
           <AnalyticsPanel event={selected} attendees={eventAttendees} />
-          <FinalizeCard key={selected.id} event={selected} attendeeCount={eventAttendees.length} onFinalize={handleFinalize} />
+          <FinalizeCard
+            key={selected.id}
+            event={selected}
+            attendeeCount={eventAttendees.length}
+            onFinalize={handleFinalize}
+            onCancel={handleCancel}
+          />
         </div>
       )}
 
