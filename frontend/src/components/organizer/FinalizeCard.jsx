@@ -1,11 +1,13 @@
 import { useState } from 'react'
-import { Flag, Lock } from 'lucide-react'
+import { Ban, Flag, Lock } from 'lucide-react'
 import { Badge, Button, Card, Modal } from '../ui'
 import { formatUsdc } from '../../utils/format'
 
-export default function FinalizeCard({ event, attendeeCount, onFinalize }) {
+export default function FinalizeCard({ event, attendeeCount, onFinalize, onCancel }) {
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [isFinalizing, setIsFinalizing] = useState(false)
+  const [cancelOpen, setCancelOpen] = useState(false)
+  const [isCancelling, setIsCancelling] = useState(false)
   const isEnded = event.onchainStatus !== 'OPEN'
   const checkInClosed = Date.now() / 1000 > event.checkInEndUnix
 
@@ -19,6 +21,25 @@ export default function FinalizeCard({ event, attendeeCount, onFinalize }) {
     }
   }
 
+  async function handleCancel() {
+    setIsCancelling(true)
+    try {
+      await onCancel()
+    } finally {
+      setIsCancelling(false)
+      setCancelOpen(false)
+    }
+  }
+
+  const statusBadge =
+    event.onchainStatus === 'CANCELLED' ? (
+      <Badge tone="danger">Cancelled</Badge>
+    ) : isEnded ? (
+      <Badge tone="neutral">Finalized</Badge>
+    ) : (
+      <Badge tone="warning">Not finalized</Badge>
+    )
+
   return (
     <Card className="h-fit space-y-5 p-6">
       <div className="flex items-center gap-3">
@@ -27,7 +48,7 @@ export default function FinalizeCard({ event, attendeeCount, onFinalize }) {
         </div>
         <div>
           <h2 className="text-lg">Finalize event</h2>
-          {isEnded ? <Badge tone="neutral">Finalized</Badge> : <Badge tone="warning">Not finalized</Badge>}
+          {statusBadge}
         </div>
       </div>
 
@@ -55,10 +76,43 @@ export default function FinalizeCard({ event, attendeeCount, onFinalize }) {
           <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Core will ask you to confirm one transaction.</p>
           <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
             <Button variant="secondary" onClick={() => setConfirmOpen(false)} disabled={isFinalizing}>
-              Cancel
+              Not now
             </Button>
             <Button onClick={handleConfirm} disabled={isFinalizing}>
               {isFinalizing ? 'Finalizing...' : 'Yes, finalize'}
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      {!isEnded && onCancel && (
+        <div className="border-t border-slate-100 pt-4">
+          <button
+            type="button"
+            onClick={() => setCancelOpen(true)}
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-rose-700 hover:text-rose-800"
+          >
+            <Ban size={15} />
+            Cancel this event
+          </button>
+          <p className="mt-1 text-xs text-slate-500">Everyone who has not checked in gets the full deposit back.</p>
+        </div>
+      )}
+
+      <Modal open={cancelOpen} title="Cancel this event?" onClose={() => !isCancelling && setCancelOpen(false)}>
+        <div className="space-y-5">
+          <p className="text-sm leading-relaxed text-slate-600">
+            <span className="font-semibold text-navy-900">{event.title}</span> will be cancelled on-chain. Nobody is
+            penalised: every attendee who has not checked in can withdraw the full {formatUsdc(event.depositUsdc)} from
+            My Ticket. Checked-in attendees were already refunded. This cannot be undone.
+          </p>
+          <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Core will ask you to confirm one transaction.</p>
+          <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+            <Button variant="secondary" onClick={() => setCancelOpen(false)} disabled={isCancelling}>
+              Keep event
+            </Button>
+            <Button variant="danger" onClick={handleCancel} disabled={isCancelling}>
+              {isCancelling ? 'Cancelling...' : 'Yes, cancel event'}
             </Button>
           </div>
         </div>

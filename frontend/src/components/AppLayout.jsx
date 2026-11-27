@@ -9,7 +9,7 @@ import {
 } from 'lucide-react'
 
 import { useDemo } from '../context/DemoContext'
-import { shortAddress } from '../utils/format'
+import WalletMenu from './WalletMenu'
 
 const NAV_ITEMS = [
   {
@@ -94,10 +94,7 @@ export default function AppLayout() {
 
           {/* Wallet status */}
           {wallet ? (
-            <span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-900">
-              <Wallet size={14} />
-              {shortAddress(wallet.address)}
-            </span>
+            <WalletMenu />
           ) : (
             <button
               type="button"

@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Coins, ShieldCheck, Ticket, Wallet } from 'lucide-react'
-import { Badge, Button, Card, Modal } from '../ui'
-import { formatUsdc, shortAddress } from '../../utils/format'
+import { Coins, Droplets, ExternalLink, ShieldCheck, Ticket, Wallet } from 'lucide-react'
+import { Badge, Button, Card, Modal, TxLink } from '../ui'
+import { useDemo } from '../../context/DemoContext'
+import { formatUsdc, formatUsdcRaw, shortAddress } from '../../utils/format'
 import { NETWORK } from '../../services/blockchainService'
-import { friendlyError } from '../../services/contracts'
+import { AVAX_FAUCET_URL, friendlyError } from '../../services/contracts'
 
 export default function RegisterPanel({
   event,
@@ -17,12 +18,27 @@ export default function RegisterPanel({
   onRegister,
 }) {
   const navigate = useNavigate()
+  const { walletBalance, getTestTokens } = useDemo()
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState(null)
+  const [faucet, setFaucet] = useState({ busy: false, error: null, hash: null })
 
   const isOpen = event.status === 'open'
   const isFull = seatsLeft <= 0
+  // null = số dư chưa tải xong: chưa kết luận là thiếu.
+  const needsUsdc = walletBalance.usdc !== null && walletBalance.usdc < BigInt(event.depositAmountRaw)
+  const needsGas = walletBalance.avax === 0n
+
+  async function handleFaucet() {
+    setFaucet({ busy: true, error: null, hash: null })
+    try {
+      setFaucet({ busy: false, error: null, hash: await getTestTokens() })
+    } catch (error) {
+      console.error('Faucet error:', error)
+      setFaucet({ busy: false, error: friendlyError(error), hash: null })
+    }
+  }
 
   async function handleConfirm() {
     setIsSubmitting(true)
@@ -58,6 +74,19 @@ export default function RegisterPanel({
         </Button>
       )
     }
+    if (needsUsdc) {
+      return (
+        <div className="space-y-3">
+          <p className="rounded-xl bg-amber-50 p-3 text-sm leading-relaxed text-amber-900">
+            You need {formatUsdc(event.depositUsdc)} to register. This wallet has {formatUsdcRaw(walletBalance.usdc)}.
+          </p>
+          <Button className="w-full" onClick={handleFaucet} disabled={faucet.busy}>
+            <Droplets size={18} />
+            {faucet.busy ? 'Waiting for wallet and network...' : 'Get 10 test mUSDC'}
+          </Button>
+        </div>
+      )
+    }
     return (
       <Button className="w-full" onClick={() => setConfirmOpen(true)}>
         Register and deposit {formatUsdc(event.depositUsdc)}
@@ -85,7 +114,10 @@ export default function RegisterPanel({
               <p className="text-sm font-semibold text-navy-900">
                 {wallet ? shortAddress(wallet.address) : 'No wallet connected'}
               </p>
-              <p className="text-xs text-slate-500">{NETWORK.name}</p>
+              <p className="text-xs text-slate-500">
+                {NETWORK.name}
+                {wallet && ` · ${formatUsdcRaw(walletBalance.usdc)}`}
+              </p>
             </div>
           </div>
           {wallet && <Badge tone="success">Connected</Badge>}
@@ -99,6 +131,24 @@ export default function RegisterPanel({
       )}
 
       {renderPrimaryAction()}
+
+      {faucet.hash && <TxLink hash={faucet.hash} label="Faucet" />}
+      {faucet.error && (
+        <p role="alert" className="text-sm font-medium text-rose-700">
+          {faucet.error}
+        </p>
+      )}
+      {wallet && needsGas && !myAttendee && (
+        <a
+          href={AVAX_FAUCET_URL}
+          target="_blank"
+          rel="noreferrer"
+          className="flex items-center gap-1.5 text-sm font-semibold text-emerald-700 hover:text-emerald-800"
+        >
+          <ExternalLink size={14} />
+          This wallet has no AVAX for gas. Get test AVAX from the Fuji faucet
+        </a>
+      )}
 
       <ul className="space-y-2.5 text-sm text-slate-600">
         <li className="flex gap-2.5">

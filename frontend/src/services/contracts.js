@@ -125,31 +125,58 @@ export function checkIn(account, proof) {
 export const finalize = (account, eventId) => send(account, pool('finalize', [BigInt(eventId)]))
 export const claim = (account, eventId) => send(account, pool('claim', [BigInt(eventId)]))
 
+/** Chỉ organizer của sự kiện, khi sự kiện còn OPEN. Mọi vé chưa check-in được hoàn đủ cọc. */
+export const cancelEvent = (account, eventId) => send(account, pool('cancelEvent', [BigInt(eventId)]))
+
+/** Sự kiện đã bị hủy: attendee tự lấy lại đủ cọc (vé phải còn REGISTERED). */
+export const refundCancelled = (account, eventId) => send(account, pool('refundCancelled', [BigInt(eventId)]))
+
+// ---------------------------------------------------------------- token test
+
+export const AVAX_FAUCET_URL = 'https://build.avax.network/console/primary-network/faucet'
+
+export function avaxBalance(address) {
+  return publicClient.getBalance({ address })
+}
+
+/** MockUSDC.faucet(): 10 mUSDC cho mỗi ví, 24 giờ một lần. */
+export const faucet = (account) => send(account, { address: USDC_ADDRESS, abi: usdcAbi, functionName: 'faucet', args: [] })
+
 // ---------------------------------------------------------------- lỗi dễ hiểu
 
 const CONTRACT_ERRORS = {
+  NotApprovedOrganizer: 'This wallet is not an approved organizer.',
+  NotEventOrganizer: 'Only the organizer of this event can perform this action.',
+  EventNotFound: 'Event not found on the smart contract.',
+  InvalidConfig: 'Invalid event configuration',
+  EventNotOpen: 'This event has been finalized or cancelled.',
+  RegistrationClosed: 'Registration is closed.',
+  EventFull: 'This event is fully booked.',
+  AlreadyRegistered: 'This wallet is already registered for this event.',
+  NotRegistered: 'This wallet is not registered or has already checked in.',
+  CheckInNotOpen: 'Check-in is not open at this time.',
+  SignatureExpired: 'This QR code has expired. Please request a new one.',
+  DeadlineTooFar: 'Invalid QR code expiration time.',
+  NonceAlreadyUsed: 'This QR code has already been used.',
+  InvalidSignature: 'Invalid QR code or incorrect attendee wallet.',
+  TooEarlyToFinalize: 'Check-in has not ended yet. The event cannot be finalized.',
+  NotFinalized: 'This event has not been finalized.',
+  NotEligible: 'This wallet has nothing to claim for this event.',
+  AlreadyClaimed: 'This wallet has already claimed its share.',
+  ERC20InsufficientAllowance: 'Insufficient token allowance. Please approve mUSDC first.',
+  ERC20InsufficientBalance: 'Insufficient mUSDC balance.',
+  FaucetCooldown: 'This wallet already used the faucet in the last 24 hours.',
+}
 
-NotApprovedOrganizer: 'This wallet is not an approved organizer.',
-NotEventOrganizer: 'Only the organizer of this event can perform this action.',
-EventNotFound: 'Event not found on the smart contract.',
-InvalidConfig: 'Invalid event configuration.',
-EventNotOpen: 'This event has been finalized or cancelled.',
-RegistrationClosed: 'Registration is closed.',
-EventFull: 'This event is fully booked.',
-AlreadyRegistered: 'This wallet is already registered for this event.',
-NotRegistered: 'This wallet is not registered or has already checked in.',
-CheckInNotOpen: 'Check-in is not open at this time.',
-SignatureExpired: 'This QR code has expired. Please request a new one.',
-DeadlineTooFar: 'Invalid QR code expiration time.',
-NonceAlreadyUsed: 'This QR code has already been used.',
-InvalidSignature: 'Invalid QR code or incorrect attendee wallet.',
-TooEarlyToFinalize: 'Check-in has not ended yet. The event cannot be finalized.',
-NotFinalized: 'This event has not been finalized.',
-NotEligible: 'This wallet is not eligible to claim a share.',
-AlreadyClaimed: 'This wallet has already claimed its share.',
-ERC20InsufficientAllowance: 'Insufficient token allowance. Please approve mUSDC first.',
-ERC20InsufficientBalance: 'Insufficient mUSDC balance.',
-
+/** Thông tin thêm cho vài lỗi có tham số. */
+function errorDetail(name, args) {
+  if (name === 'InvalidConfig' && args?.[0]) return `: ${args[0]}.`
+  if (name === 'InvalidConfig') return '.'
+  if (name === 'FaucetCooldown' && args?.[0]) {
+    const at = new Date(Number(args[0]) * 1000)
+    return ` Try again after ${at.toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })}.`
+  }
+  return ''
 }
 
 export function friendlyError(error) {
@@ -160,8 +187,7 @@ export function friendlyError(error) {
     const reverted = error.walk((e) => e instanceof ContractFunctionRevertedError)
     const name = reverted?.data?.errorName
     if (name) {
-      const reason = name === 'InvalidConfig' && reverted.data.args?.[0] ? `: ${reverted.data.args[0]}` : ''
-      return (CONTRACT_ERRORS[name] ?? name) + reason
+      return (CONTRACT_ERRORS[name] ?? name) + errorDetail(name, reverted.data.args)
     }
     if (/insufficient funds/i.test(error.message)) return 'Insufficient AVAX to pay transaction fees.'
     return error.shortMessage || error.message

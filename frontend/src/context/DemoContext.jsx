@@ -6,7 +6,7 @@ import { getAddress } from 'viem'
 import * as blockchain from '../services/blockchainService'
 import * as chain from '../services/contracts'
 import * as eventApi from '../services/eventApi'
-import { getConfig } from '../services/backendApi'
+import { getConfig, getSession } from '../services/backendApi'
 import { wait } from '../utils/wait'
 
 const DemoContext = createContext(null)
@@ -15,6 +15,8 @@ const DemoContext = createContext(null)
 const REFRESH_DELAY_MS = 3500
 // Tải lại định kỳ: thấy thao tác của ví khác, và các nút theo giờ (cấp QR, finalize) tự mở đúng lúc.
 const POLL_MS = 15_000
+
+const NO_BALANCE = { usdc: null, avax: null }
 
 const toUnix = (date, time) => Math.floor(new Date(`${date}T${time}`).getTime() / 1000)
 const localToUnix = (value) => Math.floor(new Date(value).getTime() / 1000)
@@ -32,8 +34,13 @@ export function DemoProvider({ children }) {
   const [loadError, setLoadError] = useState(null)
   // Tx hash các thao tác của ví này trong phiên, theo `${eventId}:${địa chỉ}`.
   const [txByTicket, setTxByTicket] = useState({})
+  // Số dư của ví đang kết nối: mUSDC để đặt cọc, AVAX để trả phí giao dịch.
+  const [balance, setBalance] = useState({ address: null, usdc: null, avax: null })
+  // Ví đã ký đăng nhập backend trong tab này (để cấp QR, lưu metadata).
+  const [signedInAs, setSignedInAs] = useState(null)
 
   const hasLoaded = useRef(false)
+  const walletAddress = useRef(null)
 
   const refresh = useCallback(async () => {
     try {
@@ -52,19 +59,40 @@ export function DemoProvider({ children }) {
     }
   }, [])
 
-  const refreshSoon = useCallback(() => wait(REFRESH_DELAY_MS).then(refresh), [refresh])
+  // Đọc thẳng từ chain (không qua backend), nên không cần chờ cache.
+  const loadBalance = useCallback(async () => {
+    const address = walletAddress.current
+    if (!address) return
+    try {
+      const [usdc, avax] = await Promise.all([chain.usdcBalance(address), chain.avaxBalance(address)])
+      if (walletAddress.current === address) setBalance({ address, usdc, avax })
+    } catch (error) {
+      console.error('Balance error:', error)
+    }
+  }, [])
+
+  const refreshSoon = useCallback(
+    () => wait(REFRESH_DELAY_MS).then(() => Promise.all([refresh(), loadBalance()])),
+    [refresh, loadBalance],
+  )
+
+  // Backend gói free đang "ngủ" thì lần tải đầu mất khoảng 30 giây: quá 5 giây thì báo cho người dùng.
   useEffect(() => {
-  if (!isLoading) {
-    setIsWakingUp(false)
-    return undefined
-  }
+    if (!isLoading) {
+      setIsWakingUp(false)
+      return undefined
+    }
+    const timer = setTimeout(() => setIsWakingUp(true), 5000)
+    return () => clearTimeout(timer)
+  }, [isLoading])
 
-  const timer = setTimeout(() => {
-    setIsWakingUp(true)
-  }, 5000)
-
-  return () => clearTimeout(timer)
-}, [isLoading])
+  useEffect(() => {
+    walletAddress.current = wallet?.address ?? null
+    if (!wallet?.address) return undefined
+    loadBalance()
+    const timer = setInterval(loadBalance, POLL_MS)
+    return () => clearInterval(timer)
+  }, [wallet?.address, loadBalance])
   useEffect(() => {
     refresh()
     const timer = setInterval(refresh, POLL_MS)
@@ -111,6 +139,11 @@ export function DemoProvider({ children }) {
 
   const isRoleLoading = Boolean(wallet?.address) && roleResult.address !== wallet.address
   const isOrganizer = Boolean(wallet?.address) && !isRoleLoading && roleResult.allowed
+  const walletBalance = useMemo(
+    () => (wallet && balance.address === wallet.address ? balance : NO_BALANCE),
+    [wallet, balance],
+  )
+  const isSignedIn = Boolean(wallet?.address) && (signedInAs === wallet.address || Boolean(getSession(wallet.address)))
 
   const connectWallet = useCallback(async () => {
     setIsConnecting(true)
@@ -179,6 +212,25 @@ export function DemoProvider({ children }) {
     [requireWallet, rememberTx, refreshSoon],
   )
 
+  /** Sự kiện bị hủy: lấy lại đủ cọc. */
+  const refundCancelled = useCallback(
+    async (eventId) => {
+      const address = requireWallet()
+      const { hash } = await chain.refundCancelled(address, eventId)
+      rememberTx(String(eventId), address, { refundHash: hash })
+      await refreshSoon()
+      return hash
+    },
+    [requireWallet, rememberTx, refreshSoon],
+  )
+
+  /** MockUSDC.faucet(): 10 mUSDC test, mỗi ví 24 giờ một lần. */
+  const getTestTokens = useCallback(async () => {
+    const { hash } = await chain.faucet(requireWallet())
+    await loadBalance()
+    return hash
+  }, [requireWallet, loadBalance])
+
   const fetchProof = useCallback((eventId) => eventApi.fetchProof(eventId, requireWallet()), [requireWallet])
 
   // ---------------------------------------------------------------- organizer
@@ -224,6 +276,13 @@ export function DemoProvider({ children }) {
     [requireWallet, isOrganizer, refreshSoon],
   )
 
+  /** Ký đăng nhập backend trước (miễn phí), để lúc cấp QR không bật thêm cửa sổ ký. */
+  const signIn = useCallback(async () => {
+    const address = requireWallet()
+    await eventApi.ensureLogin(address)
+    setSignedInAs(address)
+  }, [requireWallet])
+
   /** Organizer đã nhìn thấy người thật ở cổng: xin backend ký bằng chứng check-in cho ví đó. */
   const issueProof = useCallback(
     (eventId, attendee) => eventApi.issueProof(requireWallet(), eventId, attendee),
@@ -239,6 +298,16 @@ export function DemoProvider({ children }) {
     [requireWallet, refreshSoon],
   )
 
+  /** Hủy sự kiện còn OPEN: mọi vé chưa check-in tự lấy lại đủ cọc bằng refundCancelled. */
+  const cancelEvent = useCallback(
+    async (eventId) => {
+      const { hash } = await chain.cancelEvent(requireWallet(), eventId)
+      await refreshSoon()
+      return hash
+    },
+    [requireWallet, refreshSoon],
+  )
+
   const value = useMemo(
     () => ({
       events,
@@ -247,6 +316,8 @@ export function DemoProvider({ children }) {
       isRestoring,
       isOrganizer,
       isRoleLoading,
+      isSignedIn,
+      walletBalance,
       isConnecting,
       walletError,
       isLoading,
@@ -263,6 +334,10 @@ export function DemoProvider({ children }) {
       createEvent,
       issueProof,
       finalizeEvent,
+      cancelEvent,
+      refundCancelled,
+      getTestTokens,
+      signIn,
     }),
     [
       events,
@@ -271,6 +346,8 @@ export function DemoProvider({ children }) {
       isRestoring,
       isOrganizer,
       isRoleLoading,
+      isSignedIn,
+      walletBalance,
       isConnecting,
       walletError,
       isLoading,
@@ -287,6 +364,10 @@ export function DemoProvider({ children }) {
       createEvent,
       issueProof,
       finalizeEvent,
+      cancelEvent,
+      refundCancelled,
+      getTestTokens,
+      signIn,
     ],
   )
 

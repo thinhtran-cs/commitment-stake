@@ -77,7 +77,7 @@ export async function signMessage(message, address) {
   const provider = getCoreProvider()
   const accounts = await provider.request({ method: 'eth_accounts' })
   if (!accounts?.some((account) => account.toLowerCase() === address.toLowerCase())) {
-    throw new Error('The selected wallet account does not match the connected account..')
+    throw new Error('The selected wallet account does not match the connected account.')
   }
   const hexMessage = `0x${Array.from(new TextEncoder().encode(message), (byte) => byte.toString(16).padStart(2, '0')).join('')}`
   return provider.request({ method: 'personal_sign', params: [hexMessage, address] })
