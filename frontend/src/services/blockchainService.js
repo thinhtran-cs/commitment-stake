@@ -9,9 +9,12 @@ export const NETWORK = {
 
 const FUJI_HEX = '0xa869'
 
+export const CORE_INSTALL_URL = 'https://core.app'
+export const NO_WALLET_MESSAGE = 'Core Wallet was not found. Please install the Core Wallet extension.'
+
 export function getCoreProvider() {
   const provider = window.ethereum?.providers?.find((p) => p.isAvalanche) || window.avalanche || window.ethereum
-  if (!provider?.request) throw new Error('Core Wallet was not found. Please install the Core Wallet extension.')
+  if (!provider?.request) throw new Error(NO_WALLET_MESSAGE)
   return provider
 }
 

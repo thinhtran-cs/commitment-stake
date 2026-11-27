@@ -5,10 +5,10 @@ import {
   LayoutDashboard,
   ShieldCheck,
   Ticket,
-  Wallet,
 } from 'lucide-react'
 
 import { useDemo } from '../context/DemoContext'
+import ConnectWalletButton from './ConnectWalletButton'
 import WalletMenu from './WalletMenu'
 
 const NAV_ITEMS = [
@@ -47,7 +47,7 @@ function mobileNavClass({ isActive }) {
 }
 
 export default function AppLayout() {
-  const { wallet, isOrganizer, isConnecting, connectWallet } = useDemo()
+  const { wallet, isOrganizer } = useDemo()
   const location = useLocation()
 
   // Only approved organizers see the Organizer menu.
@@ -93,19 +93,7 @@ export default function AppLayout() {
           </nav>
 
           {/* Wallet status */}
-          {wallet ? (
-            <WalletMenu />
-          ) : (
-            <button
-              type="button"
-              onClick={connectWallet}
-              disabled={isConnecting}
-              className="inline-flex items-center gap-2 rounded-full border border-slate-200 px-3 py-1.5 text-xs font-semibold text-navy-900 transition hover:border-emerald-300 hover:bg-emerald-50 disabled:opacity-60"
-            >
-              <Wallet size={14} />
-              {isConnecting ? 'Connecting...' : 'Connect wallet'}
-            </button>
-          )}
+          {wallet ? <WalletMenu /> : <ConnectWalletButton />}
         </div>
       </header>
 
