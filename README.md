@@ -5,16 +5,11 @@
 
 ⚠️ **Dự án demo trên testnet.** Chỉ dùng token thử nghiệm MockUSDC (`mUSDC`), không có giá trị tiền thật, không phải sản phẩm tài chính thương mại và không có lợi suất (yield).
 
-## Liên kết nộp bài
+## Demo
 
 | Mục | Link |
 |---|---|
 | Demo website | https://commitment-stake.onrender.com |
-| Backend API | https://commitment-stake-api.onrender.com ([`/docs`](https://commitment-stake-api.onrender.com/docs)) |
-| Contract `CommitmentPool` (Fuji) | [`0x6729ED19F1871805b9b787BAe1218E51D372501a`](https://explorer-test.avax.network/c-chain/address/0x6729ED19F1871805b9b787BAe1218E51D372501a) |
-| Contract `MockUSDC` (Fuji) | [`0xcAE31f188DFA760f32Fb2CF03cc99Ebac9b2e867`](https://explorer-test.avax.network/c-chain/address/0xcAE31f188DFA760f32Fb2CF03cc99Ebac9b2e867) |
-| Pitch slides | https://canva.link/fqjp2rpk6sjgs5d |
-| Video demo | https://drive.google.com/drive/folders/1RherpUWEp-j96rdelkjotw3G8am5JhCV |
 
 ## Vấn đề và giải pháp
 
